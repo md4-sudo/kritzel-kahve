@@ -1,5 +1,4 @@
-// Her satır: türkçe|eş anlamlı = deutsch|synonym  (ilk yazılanlar çizene gösterilir, hepsi kabul edilir)
-const BANK=`kedi=Katze
+const BANK = `kedi=Katze
 köpek=Hund
 kuş=Vogel
 balık=Fisch
@@ -264,12 +263,27 @@ mıknatıs=Magnet
 paraşüt=Fallschirm
 sihirbaz=Zauberer|Magier
 nazar boncuğu=Nazar|blaues Auge`;
-// Zincir oyunu için hazır cümleler
-const IDEAS=[['Ayı otobüste simit yiyor','Ein Bär isst im Bus einen Sesamkringel'],['Dedem kaykayla markete gidiyor','Opa fährt mit dem Skateboard zum Supermarkt'],['Penguen saunada terliyor','Ein Pinguin schwitzt in der Sauna'],['Kedi patrona kahve götürüyor','Die Katze bringt dem Chef Kaffee'],['Uzaylılar döner sırasında bekliyor','Aliens stehen in der Dönerschlange'],['Balık bisiklet sürüyor','Ein Fisch fährt Fahrrad'],['Kral tuvalet kâğıdı arıyor','Der König sucht Toilettenpapier'],['Dinozor diş hekiminde','Ein Dinosaurier beim Zahnarzt'],['Tavuk, tilkiyi kovalıyor','Das Huhn jagt den Fuchs'],['Kardan adam plajda güneşleniyor','Ein Schneemann sonnt sich am Strand'],['Öğretmen masanın altında uyuyor','Der Lehrer schläft unter dem Tisch'],['Hayalet, elektrik süpürgesinden korkuyor','Ein Gespenst hat Angst vor dem Staubsauger'],['Köpek araba kullanıyor, polis şaşkın','Ein Hund fährt Auto, die Polizei staunt'],['Kaplumbağa maratonu kazanıyor','Die Schildkröte gewinnt den Marathon'],['İki patates düğün yapıyor','Zwei Kartoffeln feiern Hochzeit'],['Vampir domates suyu içiyor','Ein Vampir trinkt Tomatensaft'],['İnek trambolinde zıplıyor','Eine Kuh springt auf dem Trampolin'],['Robot ağlayarak soğan doğruyor','Ein Roboter schneidet weinend Zwiebeln'],['Ahtapot aynı anda sekiz çay içiyor','Ein Krake trinkt acht Tees auf einmal'],['Süper kahraman otobüsü kaçırdı','Der Superheld hat den Bus verpasst']];
-const parseWords=s=>s.split('\n').map(l=>{const[a,b]=l.split('=');return a&&b?{t:a.split('|').map(x=>x.trim()).filter(Boolean),d:b.split('|').map(x=>x.trim()).filter(Boolean)}:null}).filter(w=>w&&w.t.length&&w.d.length);
-const WORDS=parseWords(BANK);
-// Büyük/küçük harf, Türkçe ve Almanca özel harfler, artikeller fark etmez
-const norm=s=>String(s).replace(/[İIı]/g,'i').toLowerCase().trim().replace(/^(der|die|das|den|dem|ein|eine|einen|bir)\s+/,'').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z0-9]/g,'');
-const lev=(a,b)=>{let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]};
-const check=(w,s)=>{const g=norm(s);if(!g)return 0;const all=[...w.t,...w.d].map(norm);if(all.includes(g))return 2;return all.some(a=>a.length>3&&lev(a,g)===1)?1:0};
-if(typeof module!=='undefined')module.exports={WORDS,norm,check,parseWords};
+const IDEAS = [["Ayı otobüste simit yiyor", "Ein Bär isst im Bus einen Sesamkringel"], ["Dedem kaykayla markete gidiyor", "Opa fährt mit dem Skateboard zum Supermarkt"], ["Penguen saunada terliyor", "Ein Pinguin schwitzt in der Sauna"], ["Kedi patrona kahve götürüyor", "Die Katze bringt dem Chef Kaffee"], ["Uzaylılar döner sırasında bekliyor", "Aliens stehen in der Dönerschlange"], ["Balık bisiklet sürüyor", "Ein Fisch fährt Fahrrad"], ["Kral tuvalet kâğıdı arıyor", "Der König sucht Toilettenpapier"], ["Dinozor diş hekiminde", "Ein Dinosaurier beim Zahnarzt"], ["Tavuk, tilkiyi kovalıyor", "Das Huhn jagt den Fuchs"], ["Kardan adam plajda güneşleniyor", "Ein Schneemann sonnt sich am Strand"], ["Öğretmen masanın altında uyuyor", "Der Lehrer schläft unter dem Tisch"], ["Hayalet, elektrik süpürgesinden korkuyor", "Ein Gespenst hat Angst vor dem Staubsauger"], ["Köpek araba kullanıyor, polis şaşkın", "Ein Hund fährt Auto, die Polizei staunt"], ["Kaplumbağa maratonu kazanıyor", "Die Schildkröte gewinnt den Marathon"], ["İki patates düğün yapıyor", "Zwei Kartoffeln feiern Hochzeit"], ["Vampir domates suyu içiyor", "Ein Vampir trinkt Tomatensaft"], ["İnek trambolinde zıplıyor", "Eine Kuh springt auf dem Trampolin"], ["Robot ağlayarak soğan doğruyor", "Ein Roboter schneidet weinend Zwiebeln"], ["Ahtapot aynı anda sekiz çay içiyor", "Ein Krake trinkt acht Tees auf einmal"], ["Süper kahraman otobüsü kaçırdı", "Der Superheld hat den Bus verpasst"]];
+const parseWords = (s) => s.split("\n").map((l) => {
+  const [a, b] = l.split("=");
+  return a && b ? { t: a.split("|").map((x) => x.trim()).filter(Boolean), d: b.split("|").map((x) => x.trim()).filter(Boolean) } : null;
+}).filter((w) => w && w.t.length && w.d.length);
+const WORDS = parseWords(BANK);
+const norm = (s) => String(s).replace(/[İIı]/g, "i").toLowerCase().trim().replace(/^(der|die|das|den|dem|ein|eine|einen|bir)\s+/, "").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u").replace(/[^a-z0-9]/g, "");
+const lev = (a, b) => {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const q = [i];
+    for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    p = q;
+  }
+  return p[b.length];
+};
+const check = (w, s) => {
+  const g = norm(s);
+  if (!g) return 0;
+  const all = [...w.t, ...w.d].map(norm);
+  if (all.includes(g)) return 2;
+  return all.some((a) => a.length > 3 && lev(a, g) === 1) ? 1 : 0;
+};
+if (typeof module !== "undefined") module.exports = { WORDS, norm, check, parseWords };
