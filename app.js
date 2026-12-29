@@ -39,14 +39,47 @@ const devH = () => {
   const w = innerWidth, h = visualViewport && !document.body.classList.contains("kb") ? visualViewport.height : innerHeight, p = h > w;
   return Math.max(600, Math.min(1400, Math.round(1e3 * (p ? (h - 236) / (w - 16) : (h - 66) / (w - 268)) / 20) * 20));
 };
+function leave() {
+  if (!net) return;
+  const q = net;
+  q.send("p-" + me, { bye: 1 });
+  setTimeout(() => q.end(), 400);
+  net = null;
+  S = null;
+  code = "";
+  pend = [];
+  lastSeen = {};
+  offH = "";
+  off = -1e15;
+  lost = false;
+  self.INROOM = false;
+  history.replaceState(null, "", location.pathname + location.search);
+  ui(true);
+}
+const cleanC = (v) => String(v).toLocaleUpperCase("en").replace(/[^A-Z]/g, "").slice(0, 4);
+let lost = false;
 function enter(c, mk) {
+  if (net) {
+    net.send("p-" + me, { bye: 1 });
+    const q = net;
+    setTimeout(() => q.end(), 400);
+  }
+  lost = false;
+  self.INROOM = true;
+  lastSeen = {};
+  offH = "";
+  off = -1e15;
   code = c;
   creator = mk;
   joinAt = Date.now();
   S = null;
   pend = [];
   history.replaceState(null, "", "#" + c);
-  net = Net(c, me, hear);
+  {
+    const my = net = Net(c, me, (...a) => {
+      if (net === my) hear(...a);
+    });
+  }
   if (mk) fresh();
   ui(true);
 }
@@ -95,6 +128,20 @@ function hear(k, d, f) {
     S = d;
     pend = pend.filter((a) => a.n > (S.ack[me] || 0));
     if (nw) ui();
+  } else if (k.startsWith("p-") && d.bye) {
+    lastSeen[f] = 1;
+    if (S && S.host === f) lastS = Math.min(lastS, Date.now() - 7400);
+    if (host()) {
+      const p = P(f);
+      if (p) {
+        if (S.ph === "menu" || S.ph === "set") {
+          S.pl = S.pl.filter((q) => q.id !== f);
+          S.seats = S.seats.map((q) => q === f ? null : q);
+        } else p.on = false;
+        dirty = true;
+        flush();
+      }
+    }
   } else if (k.startsWith("p-")) {
     lastSeen[f] = Date.now();
     if (host() && d.n) {
@@ -140,7 +187,10 @@ setInterval(() => {
   if (!net) return;
   const n = Date.now();
   beat();
-  if (!S && n - joinAt > 6e3 && net.up) fresh();
+  if (!S && !lost && n - joinAt > 7e3 && net.up) {
+    lost = true;
+    ui(true);
+  }
   if (host()) {
     for (const p of S.pl) {
       const on = p.id === me || n - (lastSeen[p.id] || S.took || 0) < 9e3;
@@ -307,6 +357,7 @@ function guess(id, x) {
     g.sc[g.dr] = (g.sc[g.dr] || 0) + 25;
     g.log.push({ k: "ok", n: id, p });
   } else g.log.push({ k: c ? "near" : "say", n: id, x });
+  g.log[g.log.length - 1].i = g.lc = (g.lc || 0) + 1;
   if (g.log.length > 40) g.log.shift();
   if (onl().filter((i) => i !== g.dr).every((i) => g.got[i])) endTurn();
 }
@@ -694,12 +745,16 @@ function ui(force) {
   if (up) up(nw);
   fit();
   $("room").textContent = net ? code : "";
-  $("back").hidden = !S || S.ph === "menu";
-  $("back").textContent = T("Oyunlar", "Spiele");
+  $("back").hidden = !net;
+  $("back").textContent = !S || S.ph === "menu" ? T("Odadan çık", "Raum verlassen") : T("Oyunlar", "Spiele");
   $("ttl").textContent = S && S.game ? G(S.game)[0] : "Kritzel Kahve";
 }
 const quit = () => {
   const b = $("back");
+  if (!S || S.ph === "menu") {
+    leave();
+    return;
+  }
   if (S.ph === "set" || b.sure) {
     b.sure = 0;
     go("menu");
@@ -729,6 +784,22 @@ app.addEventListener("click", (e) => {
   else go(t, a.dataset.d ? JSON.parse(a.dataset.d) : {});
 });
 const BK = (m) => m ? `<button class="tl" data-a="quit" aria-label="${T("Çık", "Verlassen")}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>` : "";
+const JOIN = () => `<form id="jf"><input id="jc" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="${T("Başka oda kodu", "Anderer Raumcode")}" aria-label="${T("Oda kodu", "Raumcode")}"><button disabled>${T("Odaya katıl", "Beitreten")}</button></form>`;
+const joinUI = () => {
+  const f = $("jf");
+  if (!f) return;
+  const b = f.querySelector("button");
+  $("jc").oninput = () => b.disabled = cleanC($("jc").value).length < 4;
+  f.onsubmit = (e) => {
+    var _a2;
+    e.preventDefault();
+    const c = cleanC($("jc").value);
+    if (c.length < 4) return;
+    if (c === code && S) return toast(T("Zaten bu odadasın", "Du bist schon in diesem Raum"));
+    (_a2 = document.activeElement) == null ? void 0 : _a2.blur();
+    enter(c, false);
+  };
+};
 const VIEW = {
   home() {
     const h = (location.hash.slice(1).toUpperCase().match(/^[A-Z]{4}$/) || [""])[0];
@@ -747,10 +818,16 @@ const VIEW = {
     };
   },
   wait() {
-    app.innerHTML = `<div class="col nar"><h2 id="wt"></h2></div>`;
+    app.innerHTML = lost ? `<div class="col nar"><h2>${T("Bu odada kimse yok", "In diesem Raum ist niemand")}: ${code}</h2><p>${T('Kodu kontrol et. Arkadaşının ekranında da "Katlanan Kâğıt" yazıyor mu bak, yazmıyorsa sayfayı yenilesin.', "Prüfe den Code. Steht bei deinen Freunden auch „Faltpapier“? Wenn nicht, bitte die Seite neu laden.")}</p>${JOIN()}<button class="alt" id="mk">${T("Bu kodla yeni oda aç", "Raum mit diesem Code öffnen")}</button></div>` : `<div class="col nar"><h2 id="wt"></h2>${JOIN()}</div>`;
+    joinUI();
+    if ($("mk")) $("mk").onclick = () => {
+      fresh();
+      ui(true);
+    };
   },
   menu() {
-    app.innerHTML = `<div class="col"><div class="row"><div class="code">${code}</div><button data-a="inv" class="no">${T("Davet et", "Einladen")}</button></div><p id="ns" class="sub"></p><div id="pp"></div><h2>${T("Hangisini oynuyoruz?", "Was spielen wir?")}</h2><div class="games">${["draw", "chain", "okey", "bilet"].map((k, i) => `<button class="game g${i}" data-a="game" data-d='{"g":"${k}"}'>${ART[k]}<h2>${G(k)[0]}</h2><span>${G(k)[1]}</span></button>`).join("")}</div>${LG()}</div>`;
+    app.innerHTML = `<div class="col"><div class="row"><div class="code">${code}</div><button data-a="inv" class="no">${T("Davet et", "Einladen")}</button></div><p id="ns" class="sub"></p><div id="pp"></div>${JOIN()}<h2>${T("Hangisini oynuyoruz?", "Was spielen wir?")}</h2><div class="games">${["draw", "chain", "okey", "bilet"].map((k, i) => `<button class="game g${i}" data-a="game" data-d='{"g":"${k}"}'>${ART[k]}<h2>${G(k)[0]}</h2><span>${G(k)[1]}</span></button>`).join("")}</div>${LG()}</div>`;
+    joinUI();
   },
   set() {
     const k = S.game, sel2 = (id, o, n) => `<select id="${id}">${o.map((v) => `<option value="${v}">${v} ${n}</option>`).join("")}</select>`;
@@ -763,7 +840,7 @@ const VIEW = {
   },
   draw() {
     const g = S.g, m = g.dr === me, H = S.ph === "pick" ? 750 : g.H || 750;
-    app.innerHTML = `<div class="bar">${BK(m)}<span class="clk" id="ck"></span><div class="wd" id="wd"></div></div>${m ? "" : '<div class="scr" id="sc"></div>'}<div class="play ${m ? "me" : ""}"><div class="cvb"><div class="cvw" data-r="${H / 1e3}"><canvas id="cv"></canvas><div class="ov" id="ov" hidden></div></div></div>${m ? '<div class="tools" id="tl"></div>' : `<div class="side"><div class="log" id="lg"></div><form id="fm"><input id="gi" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="${T("Tahminin (Türkçe / Almanca)", "Dein Tipp (Türkisch / Deutsch)")}"><button>${T("Gönder", "Senden")}</button></form></div>`}</div>`;
+    app.innerHTML = `<div class="bar">${BK(m)}<span class="clk" id="ck"></span><div class="wd" id="wd"></div></div>${m ? "" : '<div class="scr" id="sc"></div>'}<div class="play ${m ? "me" : ""}"><div class="cvb"><div class="cvw" data-r="${H / 1e3}"><canvas id="cv"></canvas><div class="ov" id="ov" hidden></div>${m ? '<div id="bub" aria-live="polite"></div>' : ""}</div></div>${m ? '<div class="tools" id="tl"></div>' : `<div class="side"><div class="log" id="lg"></div><form id="fm"><input id="gi" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="${T("Tahminin (Türkçe / Almanca)", "Dein Tipp (Türkisch / Deutsch)")}"><button>${T("Gönder", "Senden")}</button></form></div>`}</div>`;
     bd = new Board($("cv"), H);
     if (m) {
       const k = g.tid + ":" + rid();
@@ -848,7 +925,7 @@ const VIEW = {
 const netTxt = () => net.up ? "" : net.slow ? T("Bağlanamadı, yeniden deniyor. İnternetini kontrol et.", "Keine Verbindung, neuer Versuch. Prüfe dein Internet.") : T("Bağlanıyor…", "Verbinde…");
 const UPD = {
   wait() {
-    $("wt").textContent = netTxt() || T("Oda aranıyor…", "Raum wird gesucht…");
+    if ($("wt")) $("wt").textContent = netTxt() || T("Oda aranıyor: ", "Raum wird gesucht: ") + code;
   },
   menu() {
     $("pp").innerHTML = ppl();
@@ -872,6 +949,20 @@ const UPD = {
     const g = S.g, m = g.dr === me, sh = S.ph === "show", vis = m || sh || g.got[me];
     $("wd").innerHTML = g.w ? vis ? ["t", "d"].map((l) => `<span><i>${l === "t" ? "TR" : "DE"}</i>${esc(g.w[l].slice(0, 3).join(", "))}</span>`).join("") : `<span>${T("Bu ne? Türkçe ya da Almanca yaz.", "Was ist das? Schreib Türkisch oder Deutsch.")}</span>` : `<span>${esc(nm(g.dr))} ${T("seçiyor…", "wählt…")}</span>`;
     if ($("sc")) $("sc").innerHTML = `<span>${T("Tur", "Runde")} ${g.r}/${S.o.draw.r}</span>` + board0().map(([i, s]) => `<span class="${i === g.dr ? "d" : g.got[i] ? "k" : ""}">${esc(nm(i))} ${s}</span>`).join("");
+    const bu = $("bub");
+    if (bu) {
+      if (nw) bu.n = g.lc || 0;
+      for (const l of g.log) if (l.i > bu.n) {
+        bu.n = l.i;
+        const e = document.createElement("div");
+        e.className = l.k === "ok" ? "ok" : l.k === "near" ? "near" : "";
+        e.textContent = nm(l.n) + (l.k === "ok" ? T(" bildi!", " hat es!") : ": " + l.x);
+        bu.append(e);
+        while (bu.children.length > 5) bu.firstChild.remove();
+        setTimeout(() => e.classList.add("out"), 6e3);
+        setTimeout(() => e.remove(), 6700);
+      }
+    }
     const lg = $("lg");
     if (lg) {
       const bt = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 40;
