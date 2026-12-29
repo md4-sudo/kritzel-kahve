@@ -35,6 +35,10 @@ const av = (id) => {
   const i = S.pl.findIndex((p) => p.id === id);
   return `<span class="av" style="background:${i < 0 ? "#6b5560" : COL[i % COL.length]}">${esc((_a2 = nm(id)[0]) == null ? void 0 : _a2.toLocaleUpperCase("tr"))}</span>`;
 };
+const devH = () => {
+  const w = innerWidth, h = visualViewport && !document.body.classList.contains("kb") ? visualViewport.height : innerHeight, p = h > w;
+  return Math.max(600, Math.min(1400, Math.round(1e3 * (p ? (h - 236) / (w - 16) : (h - 66) / (w - 268)) / 20) * 20));
+};
 function enter(c, mk) {
   code = c;
   creator = mk;
@@ -47,8 +51,8 @@ function enter(c, mk) {
   ui(true);
 }
 function fresh() {
-  S = { born: Date.now(), ep: 1, v: 1, host: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 100 }, okey: { team: true } }, seats: [null, null, null, null] };
-  addP({ id: me, n: name, l: lang });
+  S = { born: Date.now(), ep: 1, v: 1, host: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3 }, okey: { team: true } }, seats: [null, null, null, null] };
+  addP({ id: me, n: name, l: lang, h: devH() });
   dirty = true;
 }
 function addP(d) {
@@ -64,6 +68,10 @@ function addP(d) {
     p.n = n;
     p.l = l;
     p.on = true;
+    dirty = true;
+  }
+  if (d.h >= 600 && d.h <= 1400 && p.h !== d.h) {
+    p.h = d.h | 0;
     dirty = true;
   }
 }
@@ -90,7 +98,7 @@ function hear(k, d, f) {
   } else if (k.startsWith("p-")) {
     lastSeen[f] = Date.now();
     if (host() && d.n) {
-      addP({ id: f, n: d.n, l: d.l });
+      addP({ id: f, n: d.n, l: d.l, h: d.h });
       if (Array.isArray(d.a)) {
         for (const a of d.a) if (a && a.n > (S.ack[f] || 0)) {
           S.ack[f] = a.n;
@@ -115,7 +123,7 @@ function flush(force) {
 }
 function beat() {
   if (!net) return;
-  net.send("p-" + me, { n: name, l: lang, a: host() ? void 0 : pend.slice(0, 20), need: needs() });
+  net.send("p-" + me, { n: name, l: lang, h: devH(), a: host() ? void 0 : pend.slice(0, 20), need: needs() });
 }
 function go(t, d) {
   if (host()) {
@@ -191,9 +199,9 @@ const onl = () => S.pl.filter((p) => p.on).map((p) => p.id), pick = (a) => a[Mat
 function act(id, t, d) {
   d = d || {};
   const g = S.g;
-  if (t === "game" && S.ph === "menu" && ["draw", "chain", "okey"].includes(d.g)) {
+  if (t === "game" && S.ph === "menu" && ["draw", "chain", "okey", "bilet"].includes(d.g)) {
     S.game = d.g;
-    S.ph = "set";
+    S.ph = d.g === "bilet" ? "bilet" : "set";
   } else if (t === "menu") {
     S.game = null;
     S.ph = "menu";
@@ -203,7 +211,7 @@ function act(id, t, d) {
     const o = S.o[S.game];
     if (d.k === "own") o.own = String(d.v).slice(0, 4e3);
     else if (d.k === "team") o.team = !!d.v;
-    else if ((d.k === "r" || d.k === "t") && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
+    else if (["r", "t", "n"].includes(d.k) && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
   } else if (t === "seat" && S.game === "okey" && S.ph === "set" && d.i >= 0 && d.i < 4) {
     if (!S.seats[d.i]) {
       S.seats = S.seats.map((q) => q === id ? null : q);
@@ -227,7 +235,6 @@ function act(id, t, d) {
 }
 function tick() {
   if (!S.end || Date.now() < S.end) {
-    if (S.game === "draw" && S.ph === "draw") hints();
     if (S.game === "okey" && S.ph === "play") okBot();
     return;
   }
@@ -236,6 +243,7 @@ function tick() {
     else if (S.ph === "draw") endTurn();
     else if (S.ph === "show") nextTurn();
   } else if (S.game === "chain" && S.ph === "work") closeStep();
+  else if (S.game === "chain" && S.ph === "album") nextPage();
   else if (S.game === "okey" && S.ph === "play") okAuto();
   dirty = true;
 }
@@ -274,27 +282,18 @@ function nextTurn() {
     if (k > 150) used = [];
   }
   used.push(...ch.map((q) => q.t[0]));
-  Object.assign(g, { dr: g.ord[g.i], ch, w: null, got: {}, tid: rid(), h: { t: [], d: [] }, hn: 0, log: [] });
+  Object.assign(g, { dr: g.ord[g.i], ch, w: null, got: {}, tid: rid(), log: [] });
   S.ph = "pick";
   S.end = Date.now() + 15e3;
 }
 function setWord(i) {
+  var _a2;
   const g = S.g;
   g.w = g.ch[i];
+  g.H = ((_a2 = P(g.dr)) == null ? void 0 : _a2.h) || 750;
   S.ph = "draw";
   S.end = Date.now() + S.o.draw.t * 1e3;
   g.log = [{ k: "sys", a: "start", n: g.dr }];
-}
-function hints() {
-  const g = S.g, q = 1 - (S.end - Date.now()) / (S.o.draw.t * 1e3), n = q > 0.8 ? 3 : q > 0.6 ? 2 : q > 0.4 ? 1 : 0;
-  if (n > g.hn) {
-    g.hn = n;
-    for (const l of ["t", "d"]) {
-      const w = g.w[l][0], free = [...w].map((c, i) => /\p{L}/u.test(c) && !g.h[l].includes(i) ? i : -1).filter((i) => i >= 0);
-      if (free.length > Math.max(1, w.length * 0.5)) g.h[l].push(pick(free));
-    }
-    dirty = true;
-  }
 }
 function guess(id, x) {
   const g = S.g;
@@ -316,10 +315,10 @@ function endTurn() {
   S.end = Date.now() + 6e3;
 }
 function startChain() {
-  const ord = mix(onl()), N = ord.length, n = N <= 4 ? 4 : Math.min(8, N % 2 ? N - 1 : N);
-  S.g = { id: rid(), ord, n, st: 0, ch: ord.map((o) => ({ o, p: [] })), sub: {} };
+  const ord = mix(onl());
+  S.g = { id: rid(), ord, n: Math.max(2, Math.min(6, S.o.chain.n)), st: 0, ch: ord.map((o) => ({ o, p: [] })), sub: {} };
   S.ph = "work";
-  S.end = Date.now() + 75e3;
+  S.end = Date.now() + S.o.chain.t * 1e3;
 }
 const mine = (g, id) => {
   const N = g.ord.length, i = g.ord.indexOf(id);
@@ -329,8 +328,7 @@ function putPage(id, d) {
   const g = S.g, c = mine(g, id);
   if (c < 0 || g.sub[id]) return;
   g.sub[id] = 1;
-  const pic = g.st % 2 === 1;
-  g.ch[c].p[g.st] = pic ? { b: id, k: "d", f: String(d.f || "").slice(0, 40) } : { b: id, k: "t", x: String(d.x || "").trim().slice(0, 120) || "…", y: String(d.y || "").trim().slice(0, 120) };
+  g.ch[c].p[g.st] = { b: id, f: String(d.f || "").slice(0, 40) };
   if (g.ord.every((i) => {
     var _a2;
     return g.sub[i] || !((_a2 = P(i)) == null ? void 0 : _a2.on);
@@ -347,28 +345,31 @@ function closeStep() {
     return;
   }
   g.ord.forEach((i) => {
-    if (!g.sub[i]) {
-      const c = mine(g, i);
-      g.ch[c].p[g.st] = g.st % 2 ? { b: i, k: "d", f: "" } : { b: i, k: "t", x: "…", y: "" };
-    }
+    if (!g.sub[i]) g.ch[mine(g, i)].p[g.st] = { b: i, f: "" };
   });
   g.gr = 0;
   g.sub = {};
   g.st++;
   if (g.st >= g.n) {
     S.ph = "album";
-    S.end = 0;
     g.ac = 0;
     g.ap = 1;
-  } else S.end = Date.now() + (g.st % 2 ? S.o.chain.t : 60) * 1e3;
+    S.end = Date.now() + 8e3;
+  } else S.end = Date.now() + S.o.chain.t * 1e3;
 }
 function nextPage() {
   const g = S.g;
-  if (g.ap < g.n) g.ap++;
-  else if (g.ac < g.ch.length - 1) {
+  if (g.ap <= g.n) {
+    g.ap++;
+    S.end = g.ap <= g.n ? Date.now() + 6500 : 0;
+  } else if (g.ac < g.ch.length - 1) {
     g.ac++;
     g.ap = 1;
-  } else S.ph = "over";
+    S.end = Date.now() + 6500;
+  } else {
+    S.ph = "over";
+    S.end = 0;
+  }
 }
 function startOkey() {
   const seats = S.seats.slice();
@@ -548,23 +549,117 @@ function needs() {
   }));
   return r.slice(0, 3);
 }
+const opsOf = (f) => {
+  try {
+    return f && blobs[f] ? JSON.parse(blobs[f]) : [];
+  } catch {
+    return [];
+  }
+};
+function replay(cv, ops) {
+  const b = new Board(cv, 750), fl = [];
+  for (const o of ops) if (o.e === "p" && o.p.length > 8) for (let i = 0; i < o.p.length; i += 8) fl.push({ ...o, p: o.p.slice(i, i + 8) });
+  else fl.push(o);
+  const t0 = Date.now(), D = Math.min(3200, 500 + fl.length * 14);
+  let k = 0;
+  const f = () => {
+    if (!cv.isConnected) return;
+    const q = Math.ceil(fl.length * Math.min(1, (Date.now() - t0) / D));
+    while (k < q) b.add(fl[k++]);
+    if (k < fl.length) requestAnimationFrame(f);
+  };
+  f();
+}
 function paint() {
   document.querySelectorAll("canvas[data-f]").forEach((c) => {
     if (c.dn || !blobs[c.dataset.f]) return;
     c.dn = 1;
-    try {
-      new Board(c).load(JSON.parse(blobs[c.dataset.f]));
-    } catch {
-    }
+    replay(c, opsOf(c.dataset.f));
   });
+  document.querySelectorAll("canvas[data-w]").forEach((c) => {
+    const p = S.g.ch[+c.dataset.w].p;
+    if (c.dn || p.some((q) => q.f && !blobs[q.f])) return;
+    c.dn = 1;
+    c.width = 1e3;
+    c.height = 750 * p.length;
+    const x = c.getContext("2d");
+    p.forEach((q, i) => {
+      const t = document.createElement("canvas");
+      new Board(t, 750).load(opsOf(q.f));
+      x.drawImage(t, 0, i * 750);
+    });
+  });
+  const st = $("strip");
+  if (st && !st.dn && blobs[st.dataset.s]) {
+    st.dn = 1;
+    const t = document.createElement("canvas");
+    new Board(t, 750).load(opsOf(st.dataset.s));
+    st.getContext("2d").drawImage(t, 0, 650, 1e3, 100, 0, 0, 1e3, 100);
+  }
+}
+const save = async (i) => {
+  var _a2;
+  const c = document.querySelector(`canvas[data-w="${i}"]`);
+  if (!c) return;
+  const b = await new Promise((q) => c.toBlob(q, "image/png")), f = new File([b], "kritzel-kahve.png", { type: "image/png" });
+  try {
+    if ((_a2 = navigator.canShare) == null ? void 0 : _a2.call(navigator, { files: [f] })) {
+      await navigator.share({ files: [f] });
+      return;
+    }
+  } catch {
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = f.name;
+  a.click();
+};
+let snd = null;
+function buzz() {
+  var _a2;
+  try {
+    (_a2 = navigator.vibrate) == null ? void 0 : _a2.call(navigator, [60, 40, 120]);
+  } catch {
+  }
+  try {
+    const l = document.createElement("label"), i = document.createElement("input");
+    i.type = "checkbox";
+    i.setAttribute("switch", "");
+    l.style.cssText = "position:fixed;left:-99px";
+    l.append(i);
+    document.body.append(l);
+    l.click();
+    setTimeout(() => l.remove(), 300);
+  } catch {
+  }
+  try {
+    snd = snd || new (window.AudioContext || window.webkitAudioContext)();
+    snd.resume();
+    [660, 880].forEach((f, k) => {
+      const o = snd.createOscillator(), g = snd.createGain(), t = snd.currentTime + k * 0.11;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(1e-3, t + 0.16);
+      o.connect(g);
+      g.connect(snd.destination);
+      o.start(t);
+      o.stop(t + 0.17);
+    });
+  } catch {
+  }
+  app.classList.remove("yes");
+  void app.offsetWidth;
+  app.classList.add("yes");
 }
 const ART = {
   hero: '<svg viewBox="0 0 120 110" aria-hidden="true"><ellipse cx="55" cy="96" rx="48" ry="9" fill="#e0a51f"/><path d="M20 42h68v26c0 16-14 26-34 26S20 84 20 68z" fill="#fffaf2"/><path d="M88 50c18-3 20 24-2 24" fill="none" stroke="#fffaf2" stroke-width="7"/><ellipse cx="54" cy="42" rx="34" ry="8" fill="#5b2f22"/><path d="M34 62q8 12 16 0t16 0 14 0" fill="none" stroke="#0f7f8c" stroke-width="4" stroke-linecap="round"/><g transform="rotate(38 74 26)"><path d="M68-6h12v38l-6 12-6-12z" fill="#a3222b"/><path d="M68 32h12l-6 12z" fill="#f3d9b0"/><path d="M68-6h12v7H68z" fill="#2a1a1f"/></g></svg>',
   draw: '<svg viewBox="0 0 220 110" aria-hidden="true"><rect x="14" y="10" width="120" height="86" rx="10" fill="#fffaf2"/><path d="M34 74q14-46 34-20t44-22" fill="none" stroke="#a3222b" stroke-width="7" stroke-linecap="round"/><circle cx="54" cy="34" r="8" fill="#ffc845"/><path d="M146 22h60v24h-34l-12 12V46h-14z" fill="#ffc845"/><path d="M146 66h60v24h-34l-12 12V90h-14z" fill="#fff"/><text x="176" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#2a1a1f" font-family="Fredoka">kuş</text><text x="176" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#2a1a1f" font-family="Fredoka">Vogel</text></svg>',
-  chain: '<svg viewBox="0 0 220 110" aria-hidden="true"><g stroke="#2a1a1f" stroke-width="3"><rect x="14" y="30" width="56" height="60" rx="8" fill="#ffc845" transform="rotate(-6 42 60)"/><rect x="82" y="22" width="56" height="60" rx="8" fill="#fffaf2" transform="rotate(4 110 52)"/><rect x="150" y="30" width="56" height="60" rx="8" fill="#8fd4cc" transform="rotate(-4 178 60)"/></g><path d="M24 52h34M25 63h28M26 74h32" stroke="#2a1a1f" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="46" r="11" fill="none" stroke="#a3222b" stroke-width="4"/><path d="M110 57v14M98 62h24" stroke="#a3222b" stroke-width="4" stroke-linecap="round"/><text x="178" y="74" text-anchor="middle" font-size="34" font-weight="700" fill="#2a1a1f" font-family="Fredoka">?!</text></svg>',
+  chain: '<svg viewBox="0 0 220 110" aria-hidden="true"><g fill="#fffaf2"><path d="M66 6h88v32H66z"/><path d="M66 40h88v30H66z" fill="#ffe9b0"/><path d="M66 72h88v32H66z"/></g><g fill="none" stroke="#2a1a1f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="110" cy="22" r="12"/><path d="M98 14l-6-7M122 14l6-7M105 21v.1M115 21v.1M104 38c-10 6-16 18-14 32M116 38c10 6 16 18 14 32M90 48l-16 10M130 48l16 10M92 72v22h-10M106 72v0M128 72v22h10M92 74h36"/></g><path d="M58 39h104M58 71h104" stroke="#ffc845" stroke-width="3" stroke-dasharray="7 6"/></svg>',
+  bilet: '<svg viewBox="0 0 220 110" aria-hidden="true"><g transform="rotate(-7 110 55)"><path d="M30 22h160v22a11 11 0 0 0 0 22v22H30V66a11 11 0 0 0 0-22z" fill="#ffc845"/><path d="M146 28v56" stroke="#2a1a1f" stroke-width="3" stroke-dasharray="6 6"/><circle cx="74" cy="46" r="6" fill="#2a1a1f"/><circle cx="104" cy="46" r="6" fill="#2a1a1f"/><path d="M68 62q21 18 42 0" fill="none" stroke="#2a1a1f" stroke-width="5" stroke-linecap="round"/><path d="M158 44l20 22M178 44l-20 22" stroke="#a3222b" stroke-width="7" stroke-linecap="round"/></g></svg>',
   okey: '<svg viewBox="0 0 220 110" aria-hidden="true"><g font-family="Fredoka" font-weight="700" font-size="30" text-anchor="middle">' + [[7, "#c62828"], [8, "#c62828"], [9, "#c62828"], [10, "#c62828"]].map(([n, c], i) => `<rect x="${20 + i * 46}" y="16" width="42" height="58" rx="8" fill="#fdf3dc"/><text x="${41 + i * 46}" y="50" fill="${c}">${n}</text><circle cx="${41 + i * 46}" cy="62" r="4" fill="${c}"/>`).join("") + '</g><rect x="10" y="74" width="200" height="16" rx="6" fill="#8a5a34"/><rect x="4" y="88" width="212" height="10" rx="5" fill="#6d4426"/></svg>'
 };
-const G = (k) => ({ draw: [T("Çiz ve Bil", "Malen und Raten"), T("Biri çizer, diğerleri Türkçe ya da Almanca tahmin eder.", "Einer malt, die anderen raten auf Türkisch oder Deutsch.")], chain: [T("Kargaşa Zinciri", "Kuddelmuddel-Kette"), T("Yaz, çiz, anlat. Sonunda neye dönüştüğüne gülün.", "Schreiben, malen, beschreiben. Am Ende lacht ihr.")], okey: ["Okey", T("4 kişilik masa, istersen eşli. Boş yere bot oturur.", "Tisch für 4, auch im Team. Bots füllen freie Plätze.")] })[k];
+const G = (k) => ({ draw: [T("Çiz ve Bil", "Malen und Raten"), T("Biri çizer, diğerleri Türkçe ya da Almanca tahmin eder.", "Einer malt, die anderen raten auf Türkisch oder Deutsch.")], chain: [T("Katlanan Kâğıt", "Faltpapier"), T("Öncekinin sadece alt kenarını görüp devamını çiz. Sonunda hepsi birleşir.", "Du siehst nur den unteren Rand und malst weiter. Am Ende wird ein Bild daraus.")], bilet: ["Biletsizler", T("3 boyutlu lunaparkta saklambaç. Kalabalığa karış, yakalanma.", "3D-Versteckspiel im Freizeitpark. Misch dich unter die Leute.")], okey: ["Okey", T("4 kişilik masa, istersen eşli. Boş yere bot oturur.", "Tisch für 4, auch im Team. Bots füllen freie Plätze.")] })[k];
 const LG = () => `<div class="seg" role="group" aria-label="Dil / Sprache"><button data-l="tr" class="${lang === "tr" ? "on" : ""}">Türkçe</button><button data-l="de" class="${lang === "de" ? "on" : ""}">Deutsch</button></div>`;
 const ppl = () => `<ul class="ppl">${S.pl.map((p) => `<li class="${p.on ? "" : "off"}">${av(p.id)}${esc(p.n)}${p.id === me ? " (" + T("sen", "du") + ")" : ""}</li>`).join("")}</ul>`;
 const invite = async () => {
@@ -583,23 +678,27 @@ function board0() {
   return Object.entries(g.sc).filter(([i]) => P(i)).sort((a, b) => b[1] - a[1]);
 }
 function ui(force) {
-  const key = !net ? "home" : !S ? "wait" : S.ph === "menu" ? "menu" : S.ph === "set" ? "set:" + S.game : S.game === "draw" ? S.ph === "over" ? "over" : "draw:" + S.g.tid + ":" + (S.ph === "pick" ? "p" : "d") : S.game === "chain" ? S.ph === "work" ? "work:" + S.g.id + S.g.st + (S.g.sub[me] || mine(S.g, me) < 0 ? "w" : "") : S.ph === "album" ? "album:" + S.g.id : "cover" : S.game === "okey" ? S.ph === "play" || S.ph === "round" ? "okey" : "okover" : "";
+  const key = !net ? "home" : !S ? "wait" : S.ph === "menu" ? "menu" : S.ph === "bilet" ? "bilet" : S.ph === "set" ? "set:" + S.game : S.game === "draw" ? S.ph === "over" ? "over" : "draw:" + S.g.tid + ":" + (S.ph === "pick" ? "p" : "d") : S.game === "chain" ? S.ph === "work" ? "work:" + S.g.id + S.g.st + (S.g.sub[me] || mine(S.g, me) < 0 ? "w" : "") : S.ph === "album" ? "album:" + S.g.id : "cover" : S.game === "okey" ? S.ph === "play" || S.ph === "round" ? "okey" : "okover" : "";
   const nw = key + lang !== scr || force === true;
   if (nw) {
     scr = key + lang;
     app.scrollTop = 0;
-    app.className = /^(draw|okey$|work)/.test(key) && !key.endsWith("w") ? "fix" : "";
+    const wk = key.startsWith("work") && !key.endsWith("w"), dw = key.startsWith("draw");
+    app.className = dw || wk || key === "okey" ? "fix" : key === "bilet" ? "bil" : "";
+    document.body.classList.toggle("full", wk || dw && S.g.dr === me);
+    document.body.classList.toggle("inbil", key === "bilet");
     bd = null;
     VIEW[key.split(":")[0]]();
   }
   const up = UPD[key.split(":")[0]];
   if (up) up(nw);
+  fit();
   $("room").textContent = net ? code : "";
   $("back").hidden = !S || S.ph === "menu";
   $("back").textContent = T("Oyunlar", "Spiele");
   $("ttl").textContent = S && S.game ? G(S.game)[0] : "Kritzel Kahve";
 }
-$("back").onclick = () => {
+const quit = () => {
   const b = $("back");
   if (S.ph === "set" || b.sure) {
     b.sure = 0;
@@ -610,6 +709,7 @@ $("back").onclick = () => {
   toast(T("Oyun biter. Emin misin? Tekrar bas.", "Spiel beenden? Nochmal tippen."));
   setTimeout(() => b.sure = 0, 2500);
 };
+$("back").onclick = quit;
 app.addEventListener("click", (e) => {
   const l = e.target.closest("[data-l]");
   if (l) {
@@ -624,12 +724,15 @@ app.addEventListener("click", (e) => {
   if (!a || a.disabled) return;
   const t = a.dataset.a;
   if (t === "inv") invite();
+  else if (t === "quit") quit();
+  else if (t === "save") save(a.dataset.i);
   else go(t, a.dataset.d ? JSON.parse(a.dataset.d) : {});
 });
+const BK = (m) => m ? `<button class="tl" data-a="quit" aria-label="${T("Çık", "Verlassen")}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>` : "";
 const VIEW = {
   home() {
     const h = (location.hash.slice(1).toUpperCase().match(/^[A-Z]{4}$/) || [""])[0];
-    app.innerHTML = `<div class="col nar"><div class="hero"><div><h1>Kritzel Kahve</h1><p>${T("Türkçe ve Almanca aynı masada.", "Türkisch und Deutsch an einem Tisch.")}</p></div>${ART.hero}</div>${LG()}<label>${T("Adın", "Dein Name")}<input id="nn" maxlength="14" autocomplete="off" value="${esc(name)}"></label><label>${T("Oda kodu (davet edildiysen)", "Raumcode (wenn eingeladen)")}<input id="cc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h}"></label><button id="gg"></button></div><div class="col"><div class="games">${["draw", "chain", "okey"].map((k, i) => `<div class="game g${i}">${ART[k]}<h2>${G(k)[0]}</h2><p>${G(k)[1]}</p></div>`).join("")}</div></div>`;
+    app.innerHTML = `<div class="col nar"><div class="hero"><div><h1>Kritzel Kahve</h1><p>${T("Türkçe ve Almanca aynı masada.", "Türkisch und Deutsch an einem Tisch.")}</p></div>${ART.hero}</div>${LG()}<label>${T("Adın", "Dein Name")}<input id="nn" maxlength="14" autocomplete="off" value="${esc(name)}"></label><label>${T("Oda kodu (davet edildiysen)", "Raumcode (wenn eingeladen)")}<input id="cc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h}"></label><button id="gg"></button></div><div class="col"><div class="games">${["draw", "chain", "okey", "bilet"].map((k, i) => `<div class="game g${i}">${ART[k]}<h2>${G(k)[0]}</h2><p>${G(k)[1]}</p></div>`).join("")}</div></div>`;
     const cc = () => $("cc").value.toLocaleUpperCase("en").replace(/[^A-Z]/g, ""), f = () => {
       $("gg").textContent = cc() ? T("Odaya gir", "Raum betreten") : T("Yeni oda aç", "Neuen Raum öffnen");
       $("gg").disabled = !$("nn").value.trim() || cc() && cc().length < 4;
@@ -647,21 +750,21 @@ const VIEW = {
     app.innerHTML = `<div class="col nar"><h2 id="wt"></h2></div>`;
   },
   menu() {
-    app.innerHTML = `<div class="col"><div class="row"><div class="code">${code}</div><button data-a="inv" class="no">${T("Davet et", "Einladen")}</button></div><p id="ns" class="sub"></p><div id="pp"></div><h2>${T("Hangisini oynuyoruz?", "Was spielen wir?")}</h2><div class="games">${["draw", "chain", "okey"].map((k, i) => `<button class="game g${i}" data-a="game" data-d='{"g":"${k}"}'>${ART[k]}<h2>${G(k)[0]}</h2><span>${G(k)[1]}</span></button>`).join("")}</div>${LG()}</div>`;
+    app.innerHTML = `<div class="col"><div class="row"><div class="code">${code}</div><button data-a="inv" class="no">${T("Davet et", "Einladen")}</button></div><p id="ns" class="sub"></p><div id="pp"></div><h2>${T("Hangisini oynuyoruz?", "Was spielen wir?")}</h2><div class="games">${["draw", "chain", "okey", "bilet"].map((k, i) => `<button class="game g${i}" data-a="game" data-d='{"g":"${k}"}'>${ART[k]}<h2>${G(k)[0]}</h2><span>${G(k)[1]}</span></button>`).join("")}</div>${LG()}</div>`;
   },
   set() {
     const k = S.game, sel2 = (id, o, n) => `<select id="${id}">${o.map((v) => `<option value="${v}">${v} ${n}</option>`).join("")}</select>`;
-    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [60, 100, 150, 240], T("sn", "Sek."))}</label><p class="sub">${T("3 ve üzeri kişiyle en eğlencelisi.", "Am lustigsten ab 3 Personen.")}</p>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
-    for (const q of ["r", "t"]) if ($("o-" + q)) $("o-" + q).onchange = (e) => go("opt", { k: q, v: +e.target.value });
+    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><p class="sub">${T("3 parça: baş, gövde, bacaklar.", "3 Teile: Kopf, Körper, Beine.")}</p>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
+    for (const q of ["r", "t", "n"]) if ($("o-" + q)) $("o-" + q).onchange = (e) => go("opt", { k: q, v: +e.target.value });
     if ($("o-own")) {
       $("o-own").value = S.o.draw.own;
       $("o-own").onchange = (e) => go("opt", { k: "own", v: e.target.value });
     }
   },
   draw() {
-    const g = S.g, m = g.dr === me;
-    app.innerHTML = `<div class="bar"><span class="clk" id="ck"></span><div class="wd" id="wd"></div></div><div class="scr" id="sc"></div><div class="play ${m ? "me" : ""}"><div class="cvw"><canvas id="cv"></canvas><div class="ov" id="ov" hidden></div></div><div class="tools" id="tl" ${m ? "" : "hidden"}></div><div class="side"><div class="log" id="lg"></div>${m ? "" : `<form id="fm"><input id="gi" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="${T("Tahminin (Türkçe / Almanca)", "Dein Tipp (Türkisch / Deutsch)")}"><button>${T("Gönder", "Senden")}</button></form>`}</div></div>`;
-    bd = new Board($("cv"));
+    const g = S.g, m = g.dr === me, H = S.ph === "pick" ? 750 : g.H || 750;
+    app.innerHTML = `<div class="bar">${BK(m)}<span class="clk" id="ck"></span><div class="wd" id="wd"></div></div>${m ? "" : '<div class="scr" id="sc"></div>'}<div class="play ${m ? "me" : ""}"><div class="cvb"><div class="cvw" data-r="${H / 1e3}"><canvas id="cv"></canvas><div class="ov" id="ov" hidden></div></div></div>${m ? '<div class="tools" id="tl"></div>' : `<div class="side"><div class="log" id="lg"></div><form id="fm"><input id="gi" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="${T("Tahminin (Türkçe / Almanca)", "Dein Tipp (Türkisch / Deutsch)")}"><button>${T("Gönder", "Senden")}</button></form></div>`}</div>`;
+    bd = new Board($("cv"), H);
     if (m) {
       const k = g.tid + ":" + rid();
       lv = { k, log: [], buf: [], i: 0 };
@@ -673,10 +776,14 @@ const VIEW = {
     } else {
       $("fm").onsubmit = (e) => {
         e.preventDefault();
-        const v = $("gi").value.trim();
-        if (v) go("say", { x: v });
+        const v = $("gi").value.trim(), q = S.g;
+        if (v) {
+          if (S.ph === "draw" && !q.got[me] && check(q.w, v) === 2) buzz();
+          go("say", { x: v });
+        }
         $("gi").value = "";
       };
+      $("fm").querySelector("button").onpointerdown = (e) => e.preventDefault();
       pump();
     }
   },
@@ -686,55 +793,49 @@ const VIEW = {
     app.innerHTML = `<div class="col nar"><div class="hero"><div><h1>${esc(nm((_a2 = l[0]) == null ? void 0 : _a2[0]))}</h1><p>${T("kazandı!", "hat gewonnen!")}</p></div>${ART.hero}</div>${l.map(([i, s], q) => `<div class="page"><h3>${q + 1}. ${esc(nm(i))}: ${s} ${T("puan", "Punkte")}</h3></div>`).join("")}<button data-a="again">${T("Yeniden oyna", "Nochmal")}</button></div>`;
   },
   work() {
-    const g = S.g, c = mine(g, me), pr = c >= 0 && g.st ? g.ch[c].p[g.st - 1] : null, f = g.id + "-" + c + "-" + g.st;
+    const g = S.g, c = mine(g, me), f = g.id + "-" + c + "-" + g.st;
     if (c < 0 || g.sub[me]) {
-      app.innerHTML = `<div class="col nar"><h2>${c < 0 ? T("Bu oyun bitince katılırsın.", "Du bist beim nächsten Spiel dabei.") : T("Gönderildi, diğerleri bekleniyor.", "Abgeschickt, wir warten auf die anderen.")}</h2><p id="wq"></p><span class="clk" id="ck"></span></div>`;
+      app.innerHTML = `<div class="col nar"><h2>${c < 0 ? T("Bu oyun bitince katılırsın.", "Du bist beim nächsten Spiel dabei.") : T("Gönderildi, diğerleri çiziyor.", "Abgeschickt, die anderen malen noch.")}</h2><p id="wq"></p><span class="clk" id="ck"></span></div>`;
       return;
     }
-    const tr = (x) => `<a target="_blank" rel="noopener" href="https://translate.google.com/?sl=auto&tl=${lang}&text=${encodeURIComponent(x)}">${T("Çevir", "Übersetzen")}</a>`;
-    if (g.st % 2) {
-      app.innerHTML = `<div class="solo"><div class="bar"><span class="clk" id="ck"></span><div class="task" style="flex:1"><small>${T("Bunu çiz", "Male das")} ${pr.y ? "" : tr(pr.x)}</small>${esc(pr.x)}${pr.y ? `<br>${esc(pr.y)}` : ""}</div></div><div class="cvw"><canvas id="cv"></canvas></div><div class="tools" id="tl"></div><button id="sd">${T("Bitti", "Fertig")}</button></div>`;
-      bd = new Board($("cv"));
-      tools($("tl"), bd, T, () => {
-      });
-      app.send = () => {
-        if (app.sent === f) return;
-        app.sent = f;
-        const s = JSON.stringify(bd.ops);
-        blobPut(f, s.length < 33e4 ? s : "[]");
-        go("page", { gid: g.id, s: g.st, f });
-      };
-      $("sd").onclick = app.send;
-      return;
-    }
-    const id = pick(IDEAS);
-    app.innerHTML = `<div class="col nar"><div class="bar"><span class="clk" id="ck"></span><h2>${pr ? T("Bu resimde ne oluyor?", "Was passiert auf dem Bild?") : T("Komik bir cümle yaz", "Schreib einen lustigen Satz")}</h2></div>${pr ? `<div class="page">${pr.f ? `<canvas data-f="${esc(pr.f)}"></canvas>` : `<p>${T("Resim gelmedi, uydur!", "Kein Bild da, erfinde etwas!")}</p>`}</div>` : ""}<input id="a1" maxlength="120" autocomplete="off" placeholder="${T("Türkçe ya da Almanca", "Türkisch oder Deutsch")}"><input id="a2" maxlength="120" autocomplete="off" placeholder="${T("Diğer dildeki hâli (isteğe bağlı)", "In der anderen Sprache (optional)")}">${pr ? "" : `<button class="alt" id="ide">${T("Bana cümle öner", "Satz vorschlagen")}</button>`}<button id="sd">${T("Gönder", "Abschicken")}</button></div>`;
-    if ($("ide")) $("ide").onclick = () => {
-      const q = pick(IDEAS);
-      $("a1").value = T(q[0], q[1]);
-      $("a2").value = T(q[1], q[0]);
-    };
+    const pr = g.st ? g.ch[c].p[g.st - 1] : null, L = g.n === 3 ? [T("Başını çiz", "Male den Kopf"), T("Gövdesini çiz", "Male den Körper"), T("Bacaklarını çiz", "Male die Beine")][g.st] : g.st ? T("Devamını çiz", "Male weiter") : T("En üst parçayı çiz", "Male den obersten Teil"), last = g.st === g.n - 1;
+    app.innerHTML = `<div class="bar">${BK(1)}<span class="clk" id="ck"></span><div class="task"><b>${L} (${g.st + 1}/${g.n})</b><small>${last ? T("Son parça, resmi bitir.", "Letzter Teil, mach es fertig.") : T("Çizgilerin alt kenara değsin, devamını başkası çizecek.", "Zieh Linien bis zum unteren Rand, jemand malt dort weiter.")}</small></div><button id="sd">${T("Bitti", "Fertig")}</button></div><div class="play me"><div class="cvb"><div class="cvw ${last ? "" : "fold"}" data-r="${pr ? 0.85 : 0.75}">${pr ? `<canvas id="strip" width="1000" height="100" data-s="${esc(pr.f)}"></canvas>` : ""}<canvas id="cv" class="${pr ? "low" : ""}"></canvas></div></div><div class="tools" id="tl"></div></div>`;
+    bd = new Board($("cv"), 750);
+    tools($("tl"), bd, T, () => {
+    });
     app.send = () => {
       if (app.sent === f) return;
       app.sent = f;
-      let x = $("a1").value.trim(), y = $("a2").value.trim();
-      if (!x && !pr) {
-        x = T(id[0], id[1]);
-        y = T(id[1], id[0]);
-      }
-      go("page", { gid: g.id, s: g.st, x, y });
+      const s = JSON.stringify(bd.ops);
+      blobPut(f, s.length < 33e4 ? s : "[]");
+      go("page", { gid: g.id, s: g.st, f });
     };
-    $("sd").onclick = () => {
-      if ($("a1").value.trim()) app.send();
-      else $("a1").focus();
-    };
+    $("sd").onclick = app.send;
   },
   album() {
     app.innerHTML = '<div class="col nar"><h2 id="ah"></h2><div id="al" class="col"></div><button id="nx"></button></div>';
     $("nx").onclick = () => go("next", { k: S.g.ac * 100 + S.g.ap });
   },
   cover() {
-    app.innerHTML = `<div class="col nar"><div class="hero"><h1>${T("Bu kadar karıştı!", "Totales Kuddelmuddel!")}</h1>${ART.hero}</div><button data-a="again">${T("Yeniden oyna", "Nochmal")}</button><button class="alt" data-a="menu">${T("Oyun seç", "Spiel wählen")}</button></div>`;
+    app.innerHTML = `<div class="col"><div class="hero"><h1>${T("Bugünün eserleri", "Die Kunstwerke von heute")}</h1>${ART.hero}</div><div class="wall">${S.g.ch.map((c, i) => `<div class="page"><b>${esc(nm(c.o))}</b><canvas data-w="${i}"></canvas><button class="alt" data-a="save" data-i="${i}">${T("Resmi kaydet", "Bild speichern")}</button></div>`).join("")}</div><button data-a="again">${T("Yeniden oyna", "Nochmal")}</button><button class="alt" data-a="menu">${T("Oyun seç", "Spiel wählen")}</button></div>`;
+  },
+  bilet() {
+    app.innerHTML = "";
+    const i = document.createElement("iframe");
+    i.title = "Biletsizler";
+    i.allow = "fullscreen; web-share; clipboard-write";
+    i.src = (self.BILET || "../biletsizler/") + "?kahve=1&ad=" + encodeURIComponent(name) + "#" + code;
+    i.onload = () => {
+      try {
+        i.contentWindow.focus();
+        const d = i.contentDocument.documentElement.style, q = getComputedStyle($("saf"));
+        d.setProperty("--sl", q.paddingLeft);
+        d.setProperty("--sr", q.paddingRight);
+        d.setProperty("--sb", q.paddingBottom);
+      } catch {
+      }
+    };
+    app.append(i);
   },
   okey() {
     okView();
@@ -755,7 +856,7 @@ const UPD = {
   },
   set() {
     const o = S.o[S.game];
-    for (const q of ["r", "t"]) if ($("o-" + q) && document.activeElement !== $("o-" + q)) $("o-" + q).value = o[q];
+    for (const q of ["r", "t", "n"]) if ($("o-" + q) && document.activeElement !== $("o-" + q)) $("o-" + q).value = o[q];
     if ($("o-own") && document.activeElement !== $("o-own")) $("o-own").value = o.own;
     $("pp").innerHTML = ppl();
     const n = S.pl.filter((p) => p.on).length, few = S.game !== "okey" && n < 2;
@@ -768,12 +869,15 @@ const UPD = {
     }
   },
   draw(nw) {
-    const g = S.g, m = g.dr === me, sh = S.ph === "show", vis = m || sh || g.got[me], mk = (w, h) => [...w].map((c, i) => /\p{L}/u.test(c) && !h.includes(i) ? "_" : c === " " ? "  " : c).join("");
-    $("wd").innerHTML = g.w ? ["t", "d"].map((l) => `<span><i>${l === "t" ? "TR" : "DE"}</i>${vis ? esc(g.w[l].slice(0, 3).join(", ")) : `<span class="ms">${esc(mk(g.w[l][0], g.h[l]))}</span>`}</span>`).join("") : `<span>${esc(nm(g.dr))} ${T("seçiyor…", "wählt…")}</span>`;
-    $("sc").innerHTML = `<span>${T("Tur", "Runde")} ${g.r}/${S.o.draw.r}</span>` + board0().map(([i, s]) => `<span class="${i === g.dr ? "d" : g.got[i] ? "k" : ""}">${esc(nm(i))} ${s}</span>`).join("");
-    const lg = $("lg"), bt = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 40;
-    lg.innerHTML = g.log.map((l) => l.k === "sys" ? `<div class="sys">${esc(nm(l.n))} ${T("çiziyor", "malt")}</div>` : l.k === "ok" ? `<div class="ok">${esc(nm(l.n))} ${T("bildi", "hat es erraten")}! +${l.p}</div>` : l.k === "near" && l.n === me ? `<div class="near">${esc(l.x)}: ${T("çok yaklaştın!", "ganz knapp!")}</div>` : `<div><b>${esc(nm(l.n))}:</b> ${l.k === "near" && !vis ? "…" : esc(l.x)}</div>`).join("");
-    if (bt || nw) lg.scrollTop = 1e6;
+    const g = S.g, m = g.dr === me, sh = S.ph === "show", vis = m || sh || g.got[me];
+    $("wd").innerHTML = g.w ? vis ? ["t", "d"].map((l) => `<span><i>${l === "t" ? "TR" : "DE"}</i>${esc(g.w[l].slice(0, 3).join(", "))}</span>`).join("") : `<span>${T("Bu ne? Türkçe ya da Almanca yaz.", "Was ist das? Schreib Türkisch oder Deutsch.")}</span>` : `<span>${esc(nm(g.dr))} ${T("seçiyor…", "wählt…")}</span>`;
+    if ($("sc")) $("sc").innerHTML = `<span>${T("Tur", "Runde")} ${g.r}/${S.o.draw.r}</span>` + board0().map(([i, s]) => `<span class="${i === g.dr ? "d" : g.got[i] ? "k" : ""}">${esc(nm(i))} ${s}</span>`).join("");
+    const lg = $("lg");
+    if (lg) {
+      const bt = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 40;
+      lg.innerHTML = g.log.map((l) => l.k === "sys" ? `<div class="sys">${esc(nm(l.n))} ${T("çiziyor", "malt")}</div>` : l.k === "ok" ? `<div class="ok">${esc(nm(l.n))} ${T("bildi", "hat es erraten")}! +${l.p}</div>` : l.k === "near" && l.n === me ? `<div class="near">${esc(l.x)}: ${T("çok yaklaştın!", "ganz knapp!")}</div>` : `<div><b>${esc(nm(l.n))}:</b> ${l.k === "near" && !vis ? "…" : esc(l.x)}</div>`).join("");
+      if (bt || nw) lg.scrollTop = 1e6;
+    }
     if ($("gi")) {
       $("gi").disabled = S.ph !== "draw" || !!g.got[me];
     }
@@ -797,21 +901,24 @@ const UPD = {
   },
   album() {
     const g = S.g, c = g.ch[g.ac];
-    $("ah").textContent = esc(nm(c.o)) + T(" başlattı", " hat angefangen") + " (" + (g.ac + 1) + "/" + g.ch.length + ")";
+    $("ah").textContent = T(nm(c.o) + " başlattı", "Angefangen von " + nm(c.o)) + " (" + (g.ac + 1) + "/" + g.ch.length + ")";
     const al = $("al");
     if (al.c !== g.ac) {
       al.c = g.ac;
       al.innerHTML = "";
     }
     while (al.children.length < g.ap) {
-      const p = c.p[al.children.length] || { k: "t", x: "…", b: c.o }, e = document.createElement("div");
+      const i = al.children.length, p = c.p[i], e = document.createElement("div");
       e.className = "page";
-      e.innerHTML = `<div class="row">${av(p.b).replace('class="av"', 'class="av no"')}<b>${esc(nm(p.b))}</b></div>` + (p.k === "d" ? p.f ? `<canvas data-f="${esc(p.f)}"></canvas>` : `<p>${T("Çizim yok", "Kein Bild")}</p>` : `<div class="say">${esc(p.x)}</div>${p.y ? `<div>${esc(p.y)}</div>` : ""}`);
+      e.innerHTML = i < g.n ? `<div class="row">${av(p.b).replace('class="av"', 'class="av no"')}<b>${esc(nm(p.b))}</b></div>${p.f ? `<canvas data-f="${esc(p.f)}"></canvas>` : `<p>${T("Çizim yok", "Kein Bild")}</p>`}` : `<h2>${T("Ve sonuç!", "Und das Ergebnis!")}</h2><canvas data-w="${g.ac}"></canvas><button class="alt" data-a="save" data-i="${g.ac}">${T("Resmi kaydet", "Bild speichern")}</button>`;
       al.append(e);
       setTimeout(() => e.scrollIntoView({ behavior: "smooth", block: "end" }), 60);
     }
     paint();
-    $("nx").textContent = g.ap < g.n ? T("Sonraki", "Weiter") : g.ac < g.ch.length - 1 ? T("Sıradaki zincir", "Nächste Kette") : T("Bitir", "Fertig");
+    $("nx").textContent = g.ap <= g.n ? T("Hızlı geç", "Weiter") : g.ac < g.ch.length - 1 ? T("Sıradaki resim", "Nächstes Bild") : T("Hepsini gör", "Alle ansehen");
+  },
+  cover() {
+    paint();
   },
   okey(nw) {
     okUpd(nw);
@@ -991,12 +1098,35 @@ function okUpd() {
   addEventListener("pointerup", end);
   addEventListener("pointercancel", end);
 }
-const vh = () => document.documentElement.style.setProperty("--vh", ((visualViewport == null ? void 0 : visualViewport.height) || innerHeight) + "px");
-vh();
-visualViewport == null ? void 0 : visualViewport.addEventListener("resize", () => {
-  vh();
-  scrollTo(0, 0);
-});
+function fit() {
+  const b = document.querySelector(".cvb");
+  if (!b) return;
+  const w = b.firstElementChild, q = +w.dataset.r, k = Math.floor(Math.max(60, Math.min(b.clientWidth - 6, (b.clientHeight - 6) / q)));
+  if (w.k !== k) {
+    w.k = k;
+    w.style.width = k + "px";
+    w.style.height = k * q + "px";
+  }
+}
+const top0 = {};
+function vh() {
+  var _a2;
+  const v = window.visualViewport, h = v ? v.height : innerHeight, w = innerWidth;
+  top0[w] = Math.max(top0[w] || 0, h, innerHeight);
+  const st = document.documentElement.style;
+  st.setProperty("--vh", h + "px");
+  st.setProperty("--vt", (v ? v.offsetTop : 0) + "px");
+  document.body.classList.toggle("kb", h < top0[w] - 120 && /INPUT|TEXTAREA/.test(((_a2 = document.activeElement) == null ? void 0 : _a2.tagName) || ""));
+  fit();
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", vh);
+  visualViewport.addEventListener("scroll", vh);
+}
 addEventListener("resize", vh);
+addEventListener("focusin", () => setTimeout(vh, 300));
+addEventListener("focusout", () => setTimeout(vh, 100));
+setInterval(fit, 400);
+vh();
 document.documentElement.lang = lang;
 ui(true);

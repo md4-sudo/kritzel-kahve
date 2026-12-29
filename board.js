@@ -1,15 +1,16 @@
 class Board {
-  constructor(cv) {
+  constructor(cv, H = 750) {
     this.cv = cv;
+    this.H = H;
     cv.width = 1e3;
-    cv.height = 750;
+    cv.height = H;
     this.x = cv.getContext("2d", { willReadFrequently: true });
     this.ops = [];
     this.wipe();
   }
   wipe() {
     this.x.fillStyle = "#fff";
-    this.x.fillRect(0, 0, 1e3, 750);
+    this.x.fillRect(0, 0, 1e3, this.H);
   }
   add(e) {
     if (!e || typeof e !== "object") return;
@@ -61,8 +62,8 @@ class Board {
     }
   }
   fill(X, Y, col) {
-    if (X < 0 || Y < 0 || X > 999 || Y > 749) return;
-    const W = 1e3, H = 750, im = this.x.getImageData(0, 0, W, H), d = new Uint32Array(im.data.buffer), b = im.data, s = Y * W + X, r = b[s * 4], g = b[s * 4 + 1], q = b[s * 4 + 2], n = parseInt(col.slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255, v = (255 << 24 | B << 16 | G << 8 | R) >>> 0;
+    if (X < 0 || Y < 0 || X > 999 || Y >= this.H) return;
+    const W = 1e3, H = this.H, im = this.x.getImageData(0, 0, W, H), d = new Uint32Array(im.data.buffer), b = im.data, s = Y * W + X, r = b[s * 4], g = b[s * 4 + 1], q = b[s * 4 + 2], n = parseInt(col.slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255, v = (255 << 24 | B << 16 | G << 8 | R) >>> 0;
     if (d[s] === v) return;
     const M = new Uint8Array(W * H), ok = (i) => !M[i] && Math.abs(b[i * 4] - r) + Math.abs(b[i * 4 + 1] - g) + Math.abs(b[i * 4 + 2] - q) < 130, st = [s];
     while (st.length) {
@@ -134,7 +135,7 @@ function tools(el, board, T, send) {
   el.querySelector("#sz").oninput = (e) => w = +e.target.value;
   const cv = board.cv, pos = (e) => {
     const b = cv.getBoundingClientRect();
-    return [Math.round((e.clientX - b.left) / b.width * 1e3), Math.round((e.clientY - b.top) / b.height * 750)];
+    return [Math.round((e.clientX - b.left) / b.width * 1e3), Math.round((e.clientY - b.top) / b.height * board.H)];
   };
   cv.onpointerdown = (e) => {
     if (cur) return;
@@ -152,7 +153,7 @@ function tools(el, board, T, send) {
     if (tool === "p" || tool === "e") {
       cur.o = { e: "p", i: Date.now() % 1e7 + ++id, c: tool === "e" ? "#ffffff" : col, w: tool === "e" ? w * 2 : w };
       put({ ...cur.o, p });
-    } else snap = board.x.getImageData(0, 0, 1e3, 750);
+    } else snap = board.x.getImageData(0, 0, 1e3, board.H);
   };
   cv.onpointermove = (e) => {
     var _a;

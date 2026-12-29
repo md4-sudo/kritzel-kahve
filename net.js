@@ -1,6 +1,6 @@
 const SERVERS = self.TESTSRV || ["wss://mqtt.eclipseprojects.io:443/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 function Net(code, id, on) {
-  const base = "kritzel-kahve-v1/" + code + "/", seen = /* @__PURE__ */ new Set(), t0 = Date.now();
+  const base = "kritzel-kahve-v2/" + code + "/", seen = /* @__PURE__ */ new Set(), t0 = Date.now();
   let n = 0;
   const cs = SERVERS.map((u) => {
     const m = mqtt.connect(u, { clientId: "kk" + id + Math.random().toString(36).slice(2, 7), keepalive: 20, reconnectPeriod: 2e3, connectTimeout: 9e3, clean: true, queueQoSZero: false });
