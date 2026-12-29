@@ -71,4 +71,7 @@ body{position:fixed;left:0;right:0;top:var(--vt,0)}#saf{position:fixed;visibilit
 .grp{display:flex;flex-wrap:wrap;gap:12px}.grp>div{display:flex;gap:2px}.grp .t{width:32px;height:44px;font-size:17px}
 @media(min-width:760px) and (min-height:481px){.sl{height:58px}.t{font-size:25px}.rack{gap:5px;padding:10px;width:100%;max-width:980px;margin:0 auto}.ds,.pl{width:56px;height:74px}.fin{width:70px;height:74px}.mid>div:nth-child(2){width:54px!important;height:72px!important}.st{font-size:17px}.okb{max-width:980px;width:100%;margin:0 auto}}
 
+.cts{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.cts button{width:auto;min-height:40px;padding:7px 13px;font-size:16px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}.cts button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}.cts button:disabled{opacity:1}.cts button:disabled:not([aria-pressed=true]){color:#8a7b7e}#cts[hidden]{display:none}
+.me .cvb,.me .cvb *{touch-action:none;-webkit-user-select:none;user-select:none}.me .ov,.me .ov *{touch-action:manipulation}
+
 @supports not (aspect-ratio:1){.cvw::before{content:"";display:block;padding-top:75%}.page canvas{height:auto}}

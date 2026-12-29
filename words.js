@@ -1,274 +1,72 @@
-const BANK = `kedi=Katze
-köpek=Hund
-kuş=Vogel
-balık=Fisch
-at=Pferd
-inek=Kuh
-koyun|kuzu=Schaf|Lamm
-keçi=Ziege
-tavuk=Huhn|Henne
-horoz=Hahn
-ördek=Ente
-kaz=Gans
-tavşan=Hase|Kaninchen
-fare=Maus
-aslan=Löwe
-kaplan=Tiger
-ayı=Bär
-fil=Elefant
-maymun=Affe
-zürafa=Giraffe
-zebra=Zebra
-timsah=Krokodil
-yılan=Schlange
-kaplumbağa=Schildkröte
-kurbağa=Frosch
-kelebek=Schmetterling
-arı=Biene
-karınca=Ameise
-örümcek=Spinne
-baykuş=Eule
-kartal=Adler
-penguen=Pinguin
-yunus=Delfin|Delphin
-balina=Wal
-köpekbalığı=Hai|Haifisch
-ahtapot=Krake|Tintenfisch|Oktopus
-kirpi=Igel
-tilki=Fuchs
-kurt=Wolf
-deve=Kamel
-salyangoz=Schnecke
-dinozor=Dinosaurier|Dino
-elma=Apfel
-armut=Birne
-muz=Banane
-çilek=Erdbeere
-kiraz=Kirsche
-karpuz=Wassermelone|Melone
-üzüm=Traube|Trauben|Weintraube
-limon=Zitrone
-portakal=Orange|Apfelsine
-ananas=Ananas
-domates=Tomate
-patates=Kartoffel
-havuç=Karotte|Möhre
-soğan=Zwiebel
-biber=Paprika
-patlıcan=Aubergine
-mısır=Mais
-mantar=Pilz
-ekmek=Brot
-simit=Sesamkringel|Simit
-peynir=Käse
-yumurta=Ei
-pilav|pirinç=Reis
-makarna=Nudeln|Pasta
-çorba=Suppe
-döner=Döner|Kebab
-pizza=Pizza
-hamburger=Hamburger|Burger
-patates kızartması=Pommes|Pommes frites
-sosis=Wurst|Würstchen
-dondurma=Eis|Eiscreme
-pasta|kek=Kuchen|Torte
-çikolata=Schokolade
-kurabiye=Keks|Plätzchen
-bal=Honig
-çay=Tee
-kahve=Kaffee
-süt=Milch
-su=Wasser
-bira=Bier
-ev=Haus
-kapı=Tür
-pencere=Fenster
-masa=Tisch
-sandalye=Stuhl
-yatak=Bett
-koltuk|kanepe=Sofa|Couch|Sessel
-lamba=Lampe
-ayna=Spiegel
-halı=Teppich
-merdiven=Treppe|Leiter
-anahtar=Schlüssel
-kilit=Schloss
-saat=Uhr
-telefon=Telefon|Handy
-bilgisayar=Computer|Rechner
-televizyon=Fernseher
-fotoğraf makinesi|kamera=Kamera|Fotoapparat
-kulaklık=Kopfhörer
-kitap=Buch
-defter=Heft
-kalem=Stift|Bleistift|Kugelschreiber
-silgi=Radiergummi
-makas=Schere
-çanta=Tasche
-sırt çantası=Rucksack
-şemsiye=Regenschirm|Schirm
-gözlük=Brille
-şapka=Hut|Mütze
-ayakkabı=Schuh|Schuhe
-çorap=Socke|Socken|Strumpf
-pantolon=Hose
-elbise=Kleid
-gömlek=Hemd
-kravat=Krawatte
-yüzük=Ring
-taç=Krone
-çatal=Gabel
-kaşık=Löffel
-bıçak=Messer
-tabak=Teller
-bardak=Glas|Becher
-tencere=Topf
-buzdolabı=Kühlschrank
-ütü=Bügeleisen
-süpürge=Besen|Staubsauger
-diş fırçası=Zahnbürste
-sabun=Seife
-tuvalet=Toilette|Klo
-çekiç=Hammer
-testere=Säge
-mum=Kerze
-hediye=Geschenk
-balon=Ballon|Luftballon
-top=Ball
-gitar=Gitarre
-davul=Trommel
-piyano=Klavier|Piano
-araba=Auto
-otobüs=Bus
-tren=Zug
-uçak=Flugzeug
-helikopter=Hubschrauber|Helikopter
-gemi=Schiff
-tekne|kayık=Boot
-bisiklet=Fahrrad
-motosiklet=Motorrad
-kamyon=Lastwagen|LKW
-traktör=Traktor
-roket=Rakete
-ambulans=Krankenwagen
-itfaiye=Feuerwehr
-trafik lambası=Ampel
-köprü=Brücke
-güneş=Sonne
-ay=Mond
-yıldız=Stern
-bulut=Wolke
-yağmur=Regen
-kar=Schnee
-şimşek|yıldırım=Blitz
-gökkuşağı=Regenbogen
-ateş=Feuer
-ağaç=Baum
-çiçek=Blume
-gül=Rose
-kaktüs=Kaktus
-yaprak=Blatt
-orman=Wald
-dağ=Berg
-deniz=Meer
-göl=See
-nehir|ırmak=Fluss
-ada=Insel
-plaj|kumsal=Strand
-çöl=Wüste
-yanardağ|volkan=Vulkan
-şelale=Wasserfall
-dünya=Erde|Welt
-okul=Schule
-hastane=Krankenhaus
-cami=Moschee
-kilise=Kirche
-kale=Burg
-saray=Schloss|Palast
-otel=Hotel
-fırın=Bäckerei|Ofen
-çadır=Zelt
-havuz=Schwimmbad|Pool
-doktor=Arzt|Doktor|Ärztin
-öğretmen=Lehrer|Lehrerin
-polis=Polizist|Polizei
-aşçı=Koch|Köchin
-berber|kuaför=Friseur
-çiftçi=Bauer|Landwirt
-kral=König
-kraliçe=Königin
-prenses=Prinzessin
-korsan=Pirat
-şövalye=Ritter
-palyaço=Clown
-hayalet=Gespenst|Geist
-robot=Roboter
-cadı=Hexe
-ejderha=Drache
-uzaylı=Alien|Außerirdischer
-kardan adam=Schneemann
-bebek=Baby|Puppe
-göz=Auge
-burun=Nase
-kulak=Ohr
-ağız=Mund
-diş=Zahn
-el=Hand
-ayak=Fuß
-kalp=Herz
-sakal=Bart
-bıyık=Schnurrbart|Schnauzer
-iskelet=Skelett
-uyumak=schlafen
-yüzmek=schwimmen
-koşmak=laufen|rennen
-dans etmek=tanzen
-ağlamak=weinen
-gülmek=lachen
-şarkı söylemek=singen
-balık tutmak=angeln|fischen
-yemek yapmak=kochen
-uçmak=fliegen
-düşmek=fallen|stürzen
-öpmek=küssen
-mutlu=glücklich|froh|fröhlich
-üzgün=traurig
-kızgın|sinirli=wütend|sauer|böse
-yorgun=müde
-aşık=verliebt
-hasta=krank
-soğuk=kalt
-sıcak=heiß|warm
-heyecanlı=aufgeregt|gespannt
-harika|süper|muhteşem=toll|super|großartig|wunderbar
-komik=lustig|witzig
-zengin=reich
-korku=Angst
-rüya=Traum
-futbol=Fußball
-basketbol=Basketball
-tenis=Tennis
-satranç=Schach
-kayak=Ski|Skifahren
-düğün=Hochzeit
-doğum günü=Geburtstag
-bayrak=Flagge|Fahne
-harita=Landkarte|Karte
-hazine=Schatz
-para=Geld
-çöp kutusu=Mülleimer|Mülltonne
-mektup=Brief
-takvim=Kalender
-mıknatıs=Magnet
-paraşüt=Fallschirm
-sihirbaz=Zauberer|Magier
-nazar boncuğu=Nazar|blaues Auge`;
-const IDEAS = [["Ayı otobüste simit yiyor", "Ein Bär isst im Bus einen Sesamkringel"], ["Dedem kaykayla markete gidiyor", "Opa fährt mit dem Skateboard zum Supermarkt"], ["Penguen saunada terliyor", "Ein Pinguin schwitzt in der Sauna"], ["Kedi patrona kahve götürüyor", "Die Katze bringt dem Chef Kaffee"], ["Uzaylılar döner sırasında bekliyor", "Aliens stehen in der Dönerschlange"], ["Balık bisiklet sürüyor", "Ein Fisch fährt Fahrrad"], ["Kral tuvalet kâğıdı arıyor", "Der König sucht Toilettenpapier"], ["Dinozor diş hekiminde", "Ein Dinosaurier beim Zahnarzt"], ["Tavuk, tilkiyi kovalıyor", "Das Huhn jagt den Fuchs"], ["Kardan adam plajda güneşleniyor", "Ein Schneemann sonnt sich am Strand"], ["Öğretmen masanın altında uyuyor", "Der Lehrer schläft unter dem Tisch"], ["Hayalet, elektrik süpürgesinden korkuyor", "Ein Gespenst hat Angst vor dem Staubsauger"], ["Köpek araba kullanıyor, polis şaşkın", "Ein Hund fährt Auto, die Polizei staunt"], ["Kaplumbağa maratonu kazanıyor", "Die Schildkröte gewinnt den Marathon"], ["İki patates düğün yapıyor", "Zwei Kartoffeln feiern Hochzeit"], ["Vampir domates suyu içiyor", "Ein Vampir trinkt Tomatensaft"], ["İnek trambolinde zıplıyor", "Eine Kuh springt auf dem Trampolin"], ["Robot ağlayarak soğan doğruyor", "Ein Roboter schneidet weinend Zwiebeln"], ["Ahtapot aynı anda sekiz çay içiyor", "Ein Krake trinkt acht Tees auf einmal"], ["Süper kahraman otobüsü kaçırdı", "Der Superheld hat den Bus verpasst"]];
-const parseWords = (s) => s.split("\n").map((l) => {
+const BANK = `#hayvan|Hayvanlar|Tiere
+kedi=Katze;köpek=Hund;kuş=Vogel;balık=Fisch;at=Pferd;inek=Kuh;koyun|kuzu=Schaf|Lamm;keçi=Ziege;tavuk=Huhn|Henne;horoz=Hahn;ördek=Ente;kaz=Gans;tavşan=Hase|Kaninchen;fare=Maus;aslan=Löwe;kaplan=Tiger;ayı=Bär;fil=Elefant;maymun=Affe;zürafa=Giraffe;zebra=Zebra;timsah=Krokodil;yılan=Schlange;kaplumbağa=Schildkröte;kurbağa=Frosch;kelebek=Schmetterling;arı=Biene;karınca=Ameise;örümcek=Spinne;baykuş=Eule;kartal=Adler;penguen=Pinguin;yunus=Delfin|Delphin;balina=Wal;köpekbalığı=Hai|Haifisch;ahtapot=Krake|Tintenfisch|Oktopus;kirpi=Igel;tilki=Fuchs;kurt=Wolf;deve=Kamel;salyangoz=Schnecke;dinozor=Dinosaurier|Dino;domuz=Schwein;eşek=Esel;papağan=Papagei;flamingo=Flamingo;sincap=Eichhörnchen;yarasa=Fledermaus;yengeç=Krebs|Krabbe;denizatı=Seepferdchen;kanguru=Känguru;koala=Koala;panda=Panda;gergedan=Nashorn;su aygırı=Nilpferd;geyik=Hirsch|Reh;devekuşu=Strauß;tavus kuşu=Pfau;leylek=Storch;uğur böceği=Marienkäfer;solucan=Wurm|Regenwurm;sivrisinek=Mücke|Moskito;akrep=Skorpion;fok=Robbe|Seehund;denizanası=Qualle;hamster=Hamster
+#yemek|Yemek ve içecek|Essen und Trinken
+elma=Apfel;armut=Birne;muz=Banane;çilek=Erdbeere;kiraz=Kirsche;karpuz=Wassermelone|Melone;üzüm=Traube|Trauben|Weintraube;limon=Zitrone;portakal=Orange|Apfelsine;ananas=Ananas;şeftali=Pfirsich;nar=Granatapfel;domates=Tomate;patates=Kartoffel;havuç=Karotte|Möhre;soğan=Zwiebel;sarımsak=Knoblauch;biber=Paprika;patlıcan=Aubergine;salatalık|hıyar=Gurke;mısır=Mais;mantar=Pilz;brokoli=Brokkoli;zeytin=Olive;ekmek=Brot;peynir=Käse;yumurta=Ei;pilav|pirinç=Reis;makarna=Nudeln|Pasta;çorba=Suppe;salata=Salat;pizza=Pizza;hamburger=Hamburger|Burger;patates kızartması=Pommes|Pommes frites;sosis=Wurst|Würstchen;balık ekmek=Fischbrötchen;dondurma=Eis|Eiscreme;pasta|kek=Kuchen|Torte;çikolata=Schokolade;kurabiye=Keks|Plätzchen;bal=Honig;tuz=Salz;şeker=Zucker|Bonbon;pamuk şeker=Zuckerwatte;patlamış mısır=Popcorn;fındık=Haselnuss;ceviz=Walnuss;çay=Tee;kahve=Kaffee;süt=Milch;su=Wasser;bira=Bier;şarap=Wein;suşi=Sushi;tost=Toast;krep=Pfannkuchen|Crêpe;reçel=Marmelade|Konfitüre;avokado=Avocado
+#esya|Eşyalar|Gegenstände
+masa=Tisch;sandalye=Stuhl;yatak=Bett;koltuk|kanepe=Sofa|Couch|Sessel;lamba=Lampe;ayna=Spiegel;halı=Teppich;merdiven=Treppe|Leiter;anahtar=Schlüssel;kilit=Schloss;saat=Uhr;telefon=Telefon|Handy;bilgisayar=Computer|Rechner;televizyon=Fernseher;fotoğraf makinesi|kamera=Kamera|Fotoapparat;kulaklık=Kopfhörer;kitap=Buch;defter=Heft;kalem=Stift|Bleistift|Kugelschreiber;silgi=Radiergummi;makas=Schere;şemsiye=Regenschirm|Schirm;çatal=Gabel;kaşık=Löffel;bıçak=Messer;tabak=Teller;bardak=Glas|Becher;tencere=Topf;tava=Pfanne;buzdolabı=Kühlschrank;çamaşır makinesi=Waschmaschine;ütü=Bügeleisen;süpürge=Besen|Staubsauger;diş fırçası=Zahnbürste;sabun=Seife;tuvalet=Toilette|Klo;tuvalet kağıdı=Toilettenpapier|Klopapier;çekiç=Hammer;testere=Säge;vida=Schraube;matkap=Bohrmaschine;mum=Kerze;hediye=Geschenk;balon=Ballon|Luftballon;top=Ball;bayrak=Flagge|Fahne;harita=Landkarte|Karte;para=Geld;çöp kutusu=Mülleimer|Mülltonne;mektup=Brief;takvim=Kalender;mıknatıs=Magnet;ampul=Glühbirne|Birne;pil=Batterie;kapı=Tür;pencere=Fenster;yastık=Kissen;tarak=Kamm|Haarbürste;havlu=Handtuch;vantilatör=Ventilator;büyüteç=Lupe;teleskop=Teleskop|Fernrohr;şarj aleti=Ladegerät
+#giyim|Kıyafet ve takı|Kleidung und Schmuck
+çanta=Tasche;sırt çantası=Rucksack;gözlük=Brille;güneş gözlüğü=Sonnenbrille;şapka=Hut|Mütze;ayakkabı=Schuh|Schuhe;topuklu ayakkabı=Stöckelschuh|High Heels|Stöckelschuhe;çizme=Stiefel;terlik=Hausschuh|Hausschuhe|Pantoffel|Schlappen;çorap=Socke|Socken|Strumpf;pantolon=Hose;elbise=Kleid;etek=Rock;gömlek=Hemd;tişört=T-Shirt;kazak=Pullover|Pulli;mont|ceket=Jacke;palto|kaban=Mantel;atkı=Schal;eldiven=Handschuh|Handschuhe;kemer=Gürtel;kravat=Krawatte;papyon=Fliege;yüzük=Ring;kolye=Kette|Halskette;küpe=Ohrring|Ohrringe;bilezik=Armband;taç=Krone;pijama=Schlafanzug|Pyjama;mayo=Badeanzug|Badehose;gelinlik=Brautkleid|Hochzeitskleid;takım elbise=Anzug;düğme=Knopf;fermuar=Reißverschluss;kask=Helm;kol saati=Armbanduhr
+#meslek|Meslekler|Berufe
+doktor=Arzt|Doktor|Ärztin;öğretmen=Lehrer|Lehrerin;polis=Polizist|Polizei|Polizistin;aşçı=Koch|Köchin;berber|kuaför=Friseur|Friseurin;çiftçi=Bauer|Landwirt;itfaiyeci=Feuerwehrmann|Feuerwehrfrau;hemşire=Krankenschwester|Krankenpfleger;dişçi|diş hekimi=Zahnarzt|Zahnärztin;pilot=Pilot|Pilotin;kaptan=Kapitän;garson=Kellner|Kellnerin;ressam=Maler|Malerin;şarkıcı=Sänger|Sängerin;astronot=Astronaut|Astronautin;hakim|yargıç=Richter|Richterin;postacı=Postbote|Briefträger;terzi=Schneider|Schneiderin;tamirci=Mechaniker|Mechanikerin;fırıncı=Bäcker|Bäckerin;kasap=Metzger|Fleischer;taksici=Taxifahrer|Taxifahrerin;şoför=Fahrer|Chauffeur;futbolcu=Fußballer|Fußballspieler;hakem=Schiedsrichter;fotoğrafçı=Fotograf|Fotografin;marangoz=Schreiner|Tischler;elektrikçi=Elektriker|Elektrikerin;dedektif=Detektiv|Detektivin;asker=Soldat|Soldatin;sihirbaz=Zauberer|Magier;palyaço=Clown;balıkçı=Fischer|Angler;arkeolog=Archäologe|Archäologin;veteriner=Tierarzt|Tierärztin;çöpçü=Müllmann;kasiyer=Kassierer|Kassiererin;dalgıç=Taucher|Taucherin
+#tasit|Taşıtlar|Fahrzeuge
+araba=Auto;otobüs=Bus;tren=Zug;tramvay=Straßenbahn|Tram;metro=U-Bahn|Metro;uçak=Flugzeug;helikopter=Hubschrauber|Helikopter;gemi=Schiff;tekne|kayık=Boot;yelkenli=Segelboot|Segelschiff;denizaltı=U-Boot;bisiklet=Fahrrad;motosiklet=Motorrad;kamyon=Lastwagen|LKW;traktör=Traktor;roket=Rakete;ambulans=Krankenwagen;itfaiye=Feuerwehr|Feuerwehrauto;polis arabası=Polizeiauto;taksi=Taxi;karavan=Wohnwagen|Wohnmobil;kaykay=Skateboard;paten=Rollschuhe|Inliner|Rollschuh;scooter=Roller|Scooter;at arabası=Kutsche;sıcak hava balonu|balon=Heißluftballon;teleferik=Seilbahn;kepçe=Bagger;vinç=Kran;çöp kamyonu=Müllwagen|Müllauto;bebek arabası=Kinderwagen;kızak=Schlitten;ufo|uçan daire=UFO|fliegende Untertasse;golf arabası=Golfwagen|Golfcart
+#doga|Doğa ve hava|Natur und Wetter
+güneş=Sonne;ay=Mond;yıldız=Stern;bulut=Wolke;yağmur=Regen;kar=Schnee;kar tanesi=Schneeflocke;şimşek|yıldırım=Blitz;gökkuşağı=Regenbogen;ateş=Feuer;ağaç=Baum;çiçek=Blume;gül=Rose;lale=Tulpe;ayçiçeği=Sonnenblume;kaktüs=Kaktus;palmiye=Palme;yaprak=Blatt;çim=Gras|Rasen|Wiese;orman=Wald;dağ=Berg;deniz=Meer;dalga=Welle;göl=See;nehir|ırmak=Fluss;ada=Insel;plaj|kumsal=Strand;çöl=Wüste;yanardağ|volkan=Vulkan;şelale=Wasserfall;mağara=Höhle;dünya=Erde|Welt;fırtına=Sturm;hortum|kasırga=Tornado|Wirbelsturm;rüzgar=Wind;gölge=Schatten;taş=Stein;buz=Eis;gün batımı=Sonnenuntergang;örümcek ağı=Spinnennetz;kuş yuvası=Vogelnest|Nest;deprem=Erdbeben
+#yer|Yerler ve şehirler|Orte und Städte
+ev=Haus;okul=Schule;hastane=Krankenhaus;cami=Moschee;kilise=Kirche;kale=Burg;saray=Schloss|Palast;otel=Hotel;fırın=Bäckerei;market|süpermarket=Supermarkt;çadır=Zelt;havuz=Schwimmbad|Pool;köprü=Brücke;havaalanı=Flughafen;tren istasyonu|gar=Bahnhof;benzinlik|benzin istasyonu=Tankstelle;lunapark=Freizeitpark|Jahrmarkt;hayvanat bahçesi=Zoo|Tierpark;müze=Museum;sinema=Kino;kütüphane=Bibliothek|Bücherei;restoran|lokanta=Restaurant;stadyum=Stadion;hapishane|cezaevi=Gefängnis;mezarlık=Friedhof;çiftlik=Bauernhof;gökdelen=Hochhaus|Wolkenkratzer;deniz feneri=Leuchtturm;yel değirmeni=Windmühle;piramit=Pyramide;eyfel kulesi=Eiffelturm;özgürlük heykeli=Freiheitsstatue;pisa kulesi=Schiefer Turm von Pisa|Turm von Pisa;çin seddi=Chinesische Mauer;trafik lambası=Ampel;park=Park;asansör=Aufzug|Fahrstuhl;balkon=Balkon;eczane=Apotheke
+#spor|Spor ve oyun|Sport und Spiel
+futbol=Fußball;basketbol=Basketball;voleybol=Volleyball;tenis=Tennis;masa tenisi|pinpon=Tischtennis;golf=Golf;boks=Boxen;güreş=Ringen;karate=Karate;yüzme=Schwimmen;kayak=Ski|Skifahren;buz pateni=Eislaufen|Schlittschuh|Schlittschuhlaufen;sörf=Surfen;okçuluk=Bogenschießen;halter=Gewichtheben;yoga=Yoga;maraton=Marathon;bowling=Bowling|Kegeln;bilardo=Billard;dart=Darts|Dart;satranç=Schach;tavla=Backgammon;zar=Würfel;kağıt oyunu|iskambil=Kartenspiel|Karten;yapboz|puzzle=Puzzle;saklambaç=Verstecken|Versteckspiel;ip atlama=Seilspringen;salıncak=Schaukel;kaydırak=Rutsche;trambolin=Trampolin;uçurtma=Drachen;kupa=Pokal;madalya=Medaille;kale=Tor;kırmızı kart=Rote Karte;düdük=Pfeife|Trillerpfeife;paraşüt=Fallschirm;dalış=Tauchen
+#muzik|Müzik ve parti|Musik und Party
+gitar=Gitarre;davul=Trommel|Schlagzeug;piyano=Klavier|Piano;keman=Geige|Violine;flüt=Flöte;trompet=Trompete;saksafon=Saxofon;akordeon=Akkordeon;mikrofon=Mikrofon;nota=Note|Noten;hoparlör=Lautsprecher|Box;konser=Konzert;orkestra=Orchester;disko=Disko|Disco;dans=Tanz;bale=Ballett;karaoke=Karaoke;radyo=Radio;plak=Schallplatte|Platte;düğün=Hochzeit;doğum günü=Geburtstag;havai fişek=Feuerwerk;noel ağacı|yılbaşı ağacı=Weihnachtsbaum|Tannenbaum;noel baba=Weihnachtsmann|Nikolaus;maske=Maske;konfeti=Konfetti;kokteyl=Cocktail;pasta mumu=Geburtstagskerze;dj=DJ;alkış=Applaus|Klatschen
+#fiil|Fiiller|Tätigkeiten
+uyumak=schlafen;yüzmek=schwimmen;koşmak=laufen|rennen;dans etmek=tanzen;ağlamak=weinen;gülmek=lachen;şarkı söylemek=singen;balık tutmak=angeln|fischen;yemek yapmak=kochen;uçmak=fliegen;düşmek=fallen|stürzen;öpmek=küssen;sarılmak=umarmen;zıplamak=springen|hüpfen;tırmanmak=klettern;okumak=lesen;yazmak=schreiben;içmek=trinken;yemek=essen;horlamak=schnarchen;hapşırmak=niesen;esnemek=gähnen;bağırmak=schreien|rufen;fısıldamak=flüstern;saklanmak=sich verstecken|verstecken;çalmak=stehlen|klauen;kavga etmek=streiten|kämpfen;evlenmek=heiraten;alışveriş yapmak=einkaufen|shoppen;araba sürmek=Auto fahren|fahren;duş almak=duschen;diş fırçalamak=Zähne putzen;temizlemek|temizlik yapmak=putzen|sauber machen;ütü yapmak=bügeln;resim yapmak=malen|zeichnen;selfie çekmek=Selfie machen|ein Selfie machen;kaymak=rutschen|ausrutschen;kaçmak=fliehen|weglaufen|abhauen;düşünmek=denken|nachdenken;terlemek=schwitzen;donmak=frieren
+#insan|Vücut ve duygular|Körper und Gefühle
+göz=Auge;burun=Nase;kulak=Ohr;ağız=Mund;diş=Zahn;dil=Zunge;el=Hand;parmak=Finger;ayak=Fuß;bacak=Bein;diz=Knie;saç=Haare|Haar;kalp=Herz;beyin=Gehirn|Hirn;kemik=Knochen;kas=Muskel|Muskeln;sakal=Bart;bıyık=Schnurrbart|Schnauzer;göbek=Bauch;kel=Glatze|kahl;mutlu=glücklich|froh|fröhlich;üzgün=traurig;kızgın|sinirli=wütend|sauer|böse;yorgun=müde;aşık=verliebt;hasta=krank;korkmuş=ängstlich|erschrocken;şaşkın=überrascht|erstaunt;utangaç=schüchtern;heyecanlı=aufgeregt|gespannt;soğuk=kalt;sıcak=heiß|warm;harika|süper|muhteşem=toll|super|großartig|wunderbar;kıskanç=eifersüchtig|neidisch;aç=hungrig;zengin=reich;komik=lustig|witzig;güçlü=stark;yaşlı=alt;bebek=Baby;dede=Opa|Großvater;nine|büyükanne|babaanne|anneanne=Oma|Großmutter;ikiz|ikizler=Zwillinge|Zwilling;gözyaşı=Träne|Tränen;dövme=Tattoo|Tätowierung
+#masal|Masal ve korku|Märchen und Grusel
+kral=König;kraliçe=Königin;prens=Prinz;prenses=Prinzessin;korsan=Pirat;şövalye=Ritter;hayalet=Gespenst|Geist;cadı=Hexe;vampir=Vampir;zombi=Zombie;kurt adam=Werwolf;mumya=Mumie;iskelet=Skelett;kurukafa=Totenkopf|Schädel;canavar=Monster;ejderha=Drache;tek boynuzlu at=Einhorn;deniz kızı=Meerjungfrau;peri=Fee;cüce=Zwerg;dev=Riese;melek=Engel;şeytan=Teufel;uzaylı=Alien|Außerirdischer;robot=Roboter;süper kahraman=Superheld|Superheldin;ninja=Ninja;hazine=Schatz;hazine sandığı=Schatztruhe|Schatzkiste;büyü|sihir=Zauber|Magie;sihirli değnek=Zauberstab;uçan halı=fliegender Teppich;kristal küre=Kristallkugel;tabut=Sarg;balkabağı=Kürbis;kılıç=Schwert;kalkan=Schild;kuyu=Brunnen;kardan adam=Schneemann;rüya=Traum;kabus=Albtraum|Alptraum;perili ev=Spukhaus|Geisterhaus
+#ulke|Ülkeler ve bayraklar|Länder und Flaggen
+türkiye=Türkei;almanya=Deutschland;avusturya=Österreich;isviçre=Schweiz;fransa=Frankreich;italya=Italien;ispanya=Spanien;portekiz=Portugal;hollanda=Niederlande|Holland;belçika=Belgien;ingiltere=England;isveç=Schweden;norveç=Norwegen;danimarka=Dänemark;polonya=Polen;yunanistan=Griechenland;hırvatistan=Kroatien;rusya=Russland;ukrayna=Ukraine;amerika|abd=Amerika|USA;kanada=Kanada;meksika=Mexiko;brezilya=Brasilien;arjantin=Argentinien;mısır=Ägypten;fas=Marokko;güney afrika=Südafrika;çin=China;japonya=Japan;güney kore|kore=Südkorea|Korea;hindistan=Indien;avustralya=Australien;azerbaycan=Aserbaidschan;arnavutluk=Albanien;finlandiya=Finnland;irlanda=Irland
+#trde|Türkiye ve Almanya|Türkei und Deutschland
+simit=Sesamkringel|Simit;döner=Döner|Kebab;lahmacun=Lahmacun|türkische Pizza;baklava=Baklava;lokum=Lokum|türkischer Honig;ayran=Ayran;rakı=Raki;türk kahvesi=türkischer Kaffee|Mokka;çaydanlık=Teekanne|Teekocher;nazar boncuğu=Nazar|blaues Auge;tavla=Backgammon;okey=Okey;halay=Halay;dansöz=Bauchtänzerin;hamam=Hamam|türkisches Bad;nargile=Shisha|Wasserpfeife;peribacaları=Feenkamine|Kappadokien;boğaz köprüsü=Bosporusbrücke;galata kulesi=Galataturm;kız kulesi=Mädchenturm|Leanderturm;dolmuş=Dolmus|Sammeltaxi;brezel=Brezel|Breze;currywurst=Currywurst;bratwurst|ızgara sosis=Bratwurst;lahana turşusu=Sauerkraut;şnitzel=Schnitzel;bira festivali|oktoberfest=Oktoberfest|Wiesn;deri pantolon=Lederhose;dirndl=Dirndl;brandenburg kapısı=Brandenburger Tor;berlin duvarı=Berliner Mauer;köln katedrali=Kölner Dom;guguklu saat=Kuckucksuhr;otoban=Autobahn;depozito şişesi|şişe iadesi=Pfandflasche|Pfand;karnaval=Karneval|Fasching;bahçe cücesi=Gartenzwerg;noel pazarı=Weihnachtsmarkt
+#zor|Zor olanlar|Schwere Wörter
+zaman=Zeit;gürültü=Lärm;sessizlik=Stille|Ruhe;yalan=Lüge;sır=Geheimnis;şans=Glück;korku=Angst;özgürlük=Freiheit;aşk=Liebe;barış=Frieden;kaos=Chaos;stres=Stress;trafik sıkışıklığı|trafik=Stau;yer çekimi=Schwerkraft|Gravitation;internet=Internet;şifre=Passwort;yapay zeka=künstliche Intelligenz|KI;yankı=Echo;koku=Geruch|Duft|Gestank;gelecek=Zukunft;geçmiş=Vergangenheit;miras=Erbe;vergi=Steuer|Steuern;enflasyon=Inflation;diyet=Diät;alerji=Allergie;uykusuzluk=Schlaflosigkeit;baş ağrısı=Kopfschmerzen|Kopfweh;pazartesi=Montag;tatil=Urlaub|Ferien;emeklilik=Rente;ilk buluşma=erstes Date;kaynana|kayınvalide=Schwiegermutter;komşu=Nachbar|Nachbarin;fatura=Rechnung;grip=Grippe;mülakat|iş görüşmesi=Vorstellungsgespräch;sıkıcı=langweilig;pahalı=teuer;görünmez=unsichtbar`;
+const FIGS = `#meslek|Meslekler|Berufe
+Aşçı=Koch;Polis=Polizist;Doktor=Arzt;Öğretmen=Lehrerin;İtfaiyeci=Feuerwehrmann;Dönerci=Dönermann;Berber=Friseur;Pilot=Pilot;Garson=Kellner;Çiftçi=Bauer;Kasap=Metzger;Balıkçı=Fischer;Tamirci=Mechaniker;Hâkim=Richter;Postacı=Postbote;Hostes=Stewardess;Dedektif=Detektiv;Diş hekimi=Zahnarzt
+#masal|Masal ve macera|Märchen und Abenteuer
+Kral=König;Kraliçe=Königin;Prenses=Prinzessin;Şövalye=Ritter;Korsan=Pirat;Deniz kızı=Meerjungfrau;Peri=Fee;Cüce=Zwerg;Dev=Riese;Büyücü=Zauberer;Ninja=Ninja;Kovboy=Cowboy;Süper kahraman=Superheld;Ejderha=Drache;Tek boynuzlu at=Einhorn;Samuray=Samurai;Viking=Wikinger;Firavun=Pharao
+#korku|Korku|Grusel
+Vampir=Vampir;Zombi=Zombie;Cadı=Hexe;Mumya=Mumie;İskelet=Skelett;Hayalet=Gespenst;Kurt adam=Werwolf;Üç gözlü canavar=Dreiäugiges Monster;Balkabağı kafalı adam=Mann mit Kürbiskopf;Bataklık canavarı=Sumpfmonster;Korkuluk=Vogelscheuche;Şeytan=Teufel;Deli profesör=Verrückter Professor;Perili oyuncak bebek=Spukpuppe;Kocaman örümcek=Riesenspinne;Kar canavarı=Schneemonster
+#hayvan|Hayvanlar|Tiere
+Penguen=Pinguin;Ayı=Bär;Kurbağa=Frosch;Horoz=Hahn;Maymun=Affe;Zürafa=Giraffe;Fil=Elefant;Kanguru=Känguru;Dinozor=Dinosaurier;Timsah=Krokodil;Devekuşu=Strauß;Panda=Panda;Baykuş=Eule;İnek=Kuh;Aslan=Löwe;Flamingo=Flamingo;Tavşan=Hase;Deve=Kamel
+#karisik|Komik karışımlar|Verrückte Mischungen
+Takım elbiseli kedi=Katze im Anzug;Pijamalı ayı=Bär im Schlafanzug;Topuklu ayakkabılı tavuk=Huhn in Stöckelschuhen;Kaslı tavşan=Hase mit Muskeln;Bacaklı balık=Fisch mit Beinen;Güneş gözlüklü inek=Kuh mit Sonnenbrille;Bıyıklı penguen=Pinguin mit Schnurrbart;Mini etekli fil=Elefant im Minirock;Gelinlikli goril=Gorilla im Brautkleid;Kravatlı köpekbalığı=Hai mit Krawatte;Çizmeli kaplumbağa=Schildkröte in Stiefeln;Bebek bezli aslan=Löwe in Windeln;Rapçi koyun=Rapper-Schaf;Bikinili timsah=Krokodil im Bikini;Balerin gergedan=Nashorn als Ballerina;Terlikli vampir=Vampir in Hausschuhen
+#yemek|Yürüyen yemekler|Essen mit Beinen
+Yürüyen patates=Kartoffel mit Beinen;Yürüyen çaydanlık=Teekanne mit Beinen;Dans eden salatalık=Tanzende Gurke;Kaslı muz=Banane mit Muskeln;Üzgün soğan=Traurige Zwiebel;Kızgın domates=Wütende Tomate;Yürüyen döner=Döner mit Beinen;Havalı hamburger=Cooler Hamburger;Dondurma adam=Eismann aus Eis;Koşan yumurta=Rennendes Ei;Âşık çilek=Verliebte Erdbeere;Brezel adam=Brezelmann;Sosis kral=Wurstkönig;Yaşlı kuru üzüm=Alte Rosine;Süper havuç=Superkarotte;Uykulu ekmek=Müdes Brot
+#mahalle|Aile ve mahalle|Familie und Nachbarn
+Dede=Opa;Babaanne=Oma;Bebek=Baby;Damat=Bräutigam;Gelin=Braut;Kaynana=Schwiegermutter;Kahvedeki amca=Onkel im Kaffeehaus;Pazarcı teyze=Marktfrau;Uykusuz öğrenci=Müder Student;Meraklı komşu=Neugierige Nachbarin;Plajdaki turist=Tourist am Strand;Terlikli baba=Papa in Hausschuhen;Eli terlikli anne=Mama mit Pantoffel in der Hand;Lederhose giyen amca=Onkel in Lederhosen;Hastalanmış enişte=Kranker Onkel;Pazartesi sabahı ben=Ich am Montagmorgen
+#spor|Spor|Sport
+Futbolcu=Fußballer;Kaleci=Torwart;Hakem=Schiedsrichter;Boksör=Boxer;Vücutçu=Bodybuilder;Güreşçi=Ringer;Sumo güreşçisi=Sumoringer;Balerin=Ballerina;Kayakçı=Skifahrer;Dalgıç=Taucher;Sörfçü=Surfer;Basketbolcu=Basketballer;Tenisçi=Tennisspielerin;Yüzücü=Schwimmer;Buz patenci=Eiskunstläuferin;Karateci=Karatekämpfer
+#sahne|Sahne ve parti|Bühne und Party
+Palyaço=Clown;Rock yıldızı=Rockstar;Rapçi=Rapper;Dansöz=Bauchtänzerin;DJ=DJ;Opera sanatçısı=Opernsängerin;Sihirbaz=Zauberkünstler;Davulcu=Schlagzeuger;Akrobat=Akrobat;Noel Baba=Weihnachtsmann;Oktoberfest garsonu=Oktoberfest-Kellnerin;Düğünde halay çeken dayı=Tanzender Onkel auf der Hochzeit;Moda mankeni=Model auf dem Laufsteg;Karnavalcı=Karnevalsjeck
+#uzay|Uzay ve robot|Weltall und Roboter
+Astronot=Astronaut;Uzaylı=Außerirdischer;Robot=Roboter;Dört kollu uzaylı=Alien mit vier Armen;Paslı robot=Rostiger Roboter;Robot aşçı=Roboterkoch;Uzaylı kral=Alienkönig;Uzay korsanı=Weltraumpirat;Yarı robot kedi=Halb Katze, halb Roboter;Ay köpeği=Mondhund;Robot dede=Roboter-Opa;Jöleden uzaylı=Alien aus Wackelpudding;Lazer gözlü robot=Roboter mit Laseraugen;Astronot tavuk=Astronautenhuhn`;
+const parseWords = (s) => s.split(/[\n;]/).map((l) => {
   const [a, b] = l.split("=");
   return a && b ? { t: a.split("|").map((x) => x.trim()).filter(Boolean), d: b.split("|").map((x) => x.trim()).filter(Boolean) } : null;
 }).filter((w) => w && w.t.length && w.d.length);
-const WORDS = parseWords(BANK);
+const parseCats = (s) => s.split("#").slice(1).map((q) => {
+  const i = q.indexOf("\n"), [k, t, d] = q.slice(0, i).split("|");
+  return { k, n: [t, d], w: parseWords(q.slice(i + 1)) };
+});
+const CATS = { draw: parseCats(BANK), chain: parseCats(FIGS) };
+const poolOf = (g, c) => {
+  const s = CATS[g].filter((q) => c && c.includes(q.k)), seen = {};
+  return (s.length ? s : CATS[g]).flatMap((q) => q.w).filter((w) => {
+    const k = w.t[0] + "=" + w.d[0];
+    return seen[k] ? false : seen[k] = true;
+  });
+};
+const WORDS = poolOf("draw");
 const norm = (s) => String(s).replace(/[İIı]/g, "i").toLowerCase().trim().replace(/^(der|die|das|den|dem|ein|eine|einen|bir)\s+/, "").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u").replace(/[^a-z0-9]/g, "");
 const lev = (a, b) => {
   let p = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -286,4 +84,4 @@ const check = (w, s) => {
   if (all.includes(g)) return 2;
   return all.some((a) => a.length > 3 && lev(a, g) === 1) ? 1 : 0;
 };
-if (typeof module !== "undefined") module.exports = { WORDS, norm, check, parseWords };
+if (typeof module !== "undefined") module.exports = { CATS, poolOf, WORDS, norm, check, parseWords };

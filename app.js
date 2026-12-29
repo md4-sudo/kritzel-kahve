@@ -75,16 +75,36 @@ function enter(c, mk) {
   S = null;
   pend = [];
   history.replaceState(null, "", "#" + c);
-  {
-    const my = net = Net(c, me, (...a) => {
-      if (net === my) hear(...a);
-    });
+  open1();
+  awake();
+  if (mk) {
+    store("oda", c);
+    fresh();
   }
-  if (mk) fresh();
   ui(true);
 }
+function open1() {
+  const my = net = Net(code, me, (...a) => {
+    if (net === my) hear(...a);
+  });
+}
+function renew() {
+  const q = net;
+  open1();
+  q.end();
+}
+let wl = null;
+const awake = () => {
+  var _a2;
+  try {
+    if (!document.hidden && self.INROOM && (!wl || wl.released)) (_a2 = navigator.wakeLock) == null ? void 0 : _a2.request("screen").then((w) => wl = w).catch(() => {
+    });
+  } catch {
+  }
+};
+let hid = 0;
 function fresh() {
-  S = { born: Date.now(), ep: 1, v: 1, host: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3, th: true }, okey: { team: true } }, seats: [null, null, null, null] };
+  S = { born: Date.now(), ep: 1, v: 1, host: me, own: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3, th: true }, okey: { team: true } }, seats: [null, null, null, null] };
   addP({ id: me, n: name, l: lang, h: devH() });
   dirty = true;
 }
@@ -188,8 +208,13 @@ setInterval(() => {
   const n = Date.now();
   beat();
   if (!S && !lost && n - joinAt > 7e3 && net.up) {
-    lost = true;
-    ui(true);
+    if (store("oda") === code) {
+      fresh();
+      ui(true);
+    } else {
+      lost = true;
+      ui(true);
+    }
   }
   if (host()) {
     for (const p of S.pl) {
@@ -232,11 +257,19 @@ setInterval(() => {
   }
   live();
 }, 200);
-addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    lastS = Date.now();
-    beat();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hid = Date.now();
+    return;
   }
+  lastS = Date.now();
+  awake();
+  if (net && hid && Date.now() - hid > 6e3) {
+    renew();
+    if (!S) joinAt = Date.now();
+  }
+  hid = 0;
+  beat();
 });
 const onl = () => S.pl.filter((p) => p.on).map((p) => p.id), pick = (a) => a[Math.random() * a.length | 0], mix = (a) => {
   a = a.slice();
@@ -245,6 +278,10 @@ const onl = () => S.pl.filter((p) => p.on).map((p) => p.id), pick = (a) => a[Mat
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+};
+const boss = () => {
+  var _a2;
+  return ((_a2 = P(S.own)) == null ? void 0 : _a2.on) ? S.own : S.host;
 };
 function act(id, t, d) {
   d = d || {};
@@ -262,7 +299,14 @@ function act(id, t, d) {
     if (d.k === "own") o.own = String(d.v).slice(0, 4e3);
     else if (d.k === "team") o.team = !!d.v;
     else if (d.k === "th") o.th = !!d.v;
-    else if (["r", "t", "n"].includes(d.k) && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
+    else if (d.k === "c") {
+      const L = CATS[S.game];
+      if (!L || id !== boss()) return;
+      let c = (o.c || []).slice();
+      if (!d.v) c = [];
+      else if (L.some((q) => q.k === d.v)) c = c.includes(d.v) ? c.filter((k) => k !== d.v) : [...c, d.v];
+      o.c = c.length === L.length ? [] : c;
+    } else if (["r", "t", "n"].includes(d.k) && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
   } else if (t === "seat" && S.game === "okey" && S.ph === "set" && d.i >= 0 && d.i < 4) {
     if (!S.seats[d.i]) {
       S.seats = S.seats.map((q) => q === id ? null : q);
@@ -285,6 +329,30 @@ function act(id, t, d) {
   } else if (S.game === "okey" && g) okAct(g.seats.indexOf(id), t, d);
 }
 function tick() {
+  const g0 = S.g, on = (i) => {
+    var _a2;
+    return (_a2 = P(i)) == null ? void 0 : _a2.on;
+  };
+  if (S.game === "draw" && g0) {
+    if (S.ph === "pick" && !on(g0.dr)) {
+      nextTurn();
+      dirty = true;
+      return;
+    }
+    if (S.ph === "draw") {
+      const o = onl().filter((i) => i !== g0.dr);
+      if (!on(g0.dr) || o.length && o.every((i) => g0.got[i])) {
+        endTurn();
+        dirty = true;
+        return;
+      }
+    }
+  }
+  if (S.game === "chain" && S.ph === "work" && g0.ord.some(on) && Object.keys(g0.sub).length && g0.ord.every((i) => g0.sub[i] || !on(i))) {
+    closeStep();
+    dirty = true;
+    return;
+  }
   if (!S.end || Date.now() < S.end) {
     if (S.game === "okey" && S.ph === "play") okBot();
     return;
@@ -301,7 +369,7 @@ function tick() {
 let used = [];
 const words = () => {
   const o = parseWords(S.o.draw.own || "");
-  return o.length >= 4 ? o : [...WORDS, ...o];
+  return o.length >= 4 ? o : [...poolOf("draw", S.o.draw.c), ...o];
 };
 function startDraw() {
   const sc = {};
@@ -366,64 +434,18 @@ function endTurn() {
   S.ph = "show";
   S.end = Date.now() + 6e3;
 }
-const FIG = `Astronot=Astronaut
-Korsan=Pirat
-Süper kahraman=Superheld
-Robot=Roboter
-Vampir=Vampir
-Zombi=Zombie
-Uzaylı=Außerirdischer
-Cadı=Hexe
-Şövalye=Ritter
-Ninja=Ninja
-Deniz kızı=Meerjungfrau
-Kral=König
-Kraliçe=Königin
-Palyaço=Clown
-Aşçı=Koch
-Dansöz=Bauchtänzerin
-Damat=Bräutigam
-Gelin=Braut
-Dede=Opa
-Babaanne=Oma
-Bebek=Baby
-Futbolcu=Fußballer
-Vücutçu=Bodybuilder
-Balerin=Ballerina
-Rock yıldızı=Rockstar
-Polis=Polizist
-Doktor=Arzt
-Öğretmen=Lehrerin
-Dönerci=Dönermann
-Kahvedeki amca=Onkel im Kaffeehaus
-Plajdaki turist=Tourist am Strand
-Kardan adam=Schneemann
-Korkuluk=Vogelscheuche
-Mumya=Mumie
-Dinozor=Dinosaurier
-Ejderha=Drache
-Penguen=Pinguin
-Takım elbiseli kedi=Katze im Anzug
-Pijamalı ayı=Bär im Schlafanzug
-Topuklu ayakkabılı tavuk=Huhn in Stöckelschuhen
-Kaslı tavşan=Hase mit Muskeln
-Bacaklı balık=Fisch mit Beinen
-Yürüyen patates=Kartoffel mit Beinen
-Yürüyen çaydanlık=Teekanne mit Beinen
-Dans eden salatalık=Tanzende Gurke
-Uykusuz öğrenci=Müder Student
-Kayakçı=Skifahrer
-Dalgıç=Taucher`.split("\n").map((q) => q.split("="));
 let fused = [];
 const figs = (n) => {
-  let l = mix(FIG.map((_, i) => i).filter((i) => !fused.includes(i)));
+  const pool = poolOf("chain", S.o.chain.c).map((w) => [w.t[0], w.d[0]]);
+  let l = mix(pool.filter((q) => !fused.includes(q[0])));
   if (l.length < n) {
     fused = [];
-    l = mix(FIG.map((_, i) => i));
+    l = mix(pool);
   }
+  while (l.length < n) l = l.concat(mix(pool));
   l = l.slice(0, n);
-  fused.push(...l);
-  return l.map((i) => FIG[i]);
+  fused.push(...l.map((q) => q[0]));
+  return l;
 };
 const PART = (n, i) => ({ 2: [["Baş ve gövde", "Kopf und Körper"], ["Bacaklar", "Beine"]], 3: [["Baş", "Kopf"], ["Gövde ve kollar", "Körper und Arme"], ["Bacaklar", "Beine"]], 4: [["Baş", "Kopf"], ["Gövde ve kollar", "Körper und Arme"], ["Bacaklar", "Beine"], ["Ayaklar", "Füße"]], 5: [["Baş", "Kopf"], ["Omuz ve kollar", "Schultern und Arme"], ["Karın", "Bauch"], ["Bacaklar", "Beine"], ["Ayaklar", "Füße"]], 6: [["Şapka ve saç", "Hut und Haare"], ["Yüz", "Gesicht"], ["Omuz ve kollar", "Schultern und Arme"], ["Karın", "Bauch"], ["Bacaklar", "Beine"], ["Ayaklar", "Füße"]] })[n][i];
 const TH = (c) => c.t ? T(c.t[0], c.t[1]) : "";
@@ -635,7 +657,7 @@ function blobPut(k, s) {
   serve(k);
 }
 function serve(k) {
-  if (typeof k !== "string" || !blobs[k] || Date.now() - (asked[k] || 0) < 1500) return;
+  if (typeof k !== "string" || !blobs[k] || Date.now() - (asked[k] || 0) < 1500 + blobs[k].length / 6e3 * 70) return;
   asked[k] = Date.now();
   const s = blobs[k], n = Math.ceil(s.length / 6e3);
   for (let i = 0; i < n; i++) setTimeout(() => net && net.send("b", { k, i, n, s: s.slice(i * 6e3, i * 6e3 + 6e3) }), i * 70);
@@ -657,10 +679,21 @@ function needs() {
     const c = mine(g, me), p = c >= 0 && g.ch[c].p[g.st - 1];
     if ((p == null ? void 0 : p.f) && !blobs[p.f]) r.push(p.f);
   }
+  if (S.ph === "over") g.ch.forEach((c) => c.p.forEach((p) => {
+    if ((p == null ? void 0 : p.f) && !blobs[p.f]) r.push(p.f);
+  }));
   if (S.ph === "album") g.ch.slice(g.ac, g.ac + 2).forEach((c) => c.p.forEach((p) => {
     if ((p == null ? void 0 : p.f) && !blobs[p.f]) r.push(p.f);
   }));
   return r.slice(0, 3);
+}
+function pack(ops) {
+  let s = JSON.stringify(ops);
+  for (let k = 0; k < 6 && s.length > 33e4; k++) {
+    ops = ops.map((o) => o.e === "p" && o.p.length > 8 ? { ...o, p: o.p.filter((_, i) => (i >> 1) % 2 === 0 || i >= o.p.length - 2) } : o);
+    s = JSON.stringify(ops);
+  }
+  return s.length < 35e4 ? s : "[]";
 }
 const opsOf = (f) => {
   try {
@@ -691,8 +724,11 @@ function paint() {
   });
   document.querySelectorAll("canvas[data-w]").forEach((c) => {
     const p = S.g.ch[+c.dataset.w].p;
-    if (c.dn || p.some((q) => q.f && !blobs[q.f])) return;
-    c.dn = 1;
+    c.t0 = c.t0 || Date.now();
+    const mis = p.some((q) => q.f && !blobs[q.f]);
+    if (c.dn || mis && (c.pt || Date.now() - c.t0 < 8e3)) return;
+    if (mis) c.pt = 1;
+    else c.dn = 1;
     c.width = 1e3;
     c.height = 750 * p.length;
     const x = c.getContext("2d");
@@ -880,7 +916,7 @@ const VIEW = {
     };
   },
   wait() {
-    app.innerHTML = lost ? `<div class="col nar"><h2>${T("Bu odada kimse yok", "In diesem Raum ist niemand")}: ${code}</h2><p>${T('Kodu kontrol et. Arkadaşının ekranında da "Katlanan Kâğıt" yazıyor mu bak, yazmıyorsa sayfayı yenilesin.', "Prüfe den Code. Steht bei deinen Freunden auch „Faltpapier“? Wenn nicht, bitte die Seite neu laden.")}</p>${JOIN()}<button class="alt" id="mk">${T("Bu kodla yeni oda aç", "Raum mit diesem Code öffnen")}</button></div>` : `<div class="col nar"><h2 id="wt"></h2>${JOIN()}</div>`;
+    app.innerHTML = lost ? `<div class="col nar"><h2>${T("Bu odada kimse yok", "In diesem Raum ist niemand")}: ${code}</h2><p>${T('Kodu kontrol et. Arkadaşının ekranında da "Katlanan Kâğıt" yazıyor mu bak, yazmıyorsa sayfayı yenilesin. Odayı kuran WhatsApp gibi başka bir uygulamadaysa oyuna dönsün, dönünce kendiliğinden girersin.', "Prüfe den Code. Steht bei deinen Freunden auch „Faltpapier“? Wenn nicht, bitte die Seite neu laden. Ist der Gastgeber gerade in einer anderen App, kommst du automatisch rein, sobald er zurück ist.")}</p>${JOIN()}<button class="alt" id="mk">${T("Bu kodla yeni oda aç", "Raum mit diesem Code öffnen")}</button></div>` : `<div class="col nar"><h2 id="wt"></h2>${JOIN()}</div>`;
     joinUI();
     if ($("mk")) $("mk").onclick = () => {
       fresh();
@@ -893,7 +929,7 @@ const VIEW = {
   },
   set() {
     const k = S.game, sel2 = (id, o, n) => `<select id="${id}">${o.map((v) => `<option value="${v}">${v} ${n}</option>`).join("")}</select>`;
-    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><div class="seg"><button data-a="opt" data-d='{"k":"th","v":1}' id="th1">${T("Konu verilsin", "Mit Thema")}</button><button data-a="opt" data-d='{"k":"th","v":0}' id="th0">${T("Serbest", "Frei")}</button></div><p class="sub" id="thx"></p>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
+    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><div id="cts"></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><div class="seg"><button data-a="opt" data-d='{"k":"th","v":1}' id="th1">${T("Konu verilsin", "Mit Thema")}</button><button data-a="opt" data-d='{"k":"th","v":0}' id="th0">${T("Serbest", "Frei")}</button></div><p class="sub" id="thx"></p><div id="cts"></div>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
     for (const q of ["r", "t", "n"]) if ($("o-" + q)) $("o-" + q).onchange = (e) => go("opt", { k: q, v: +e.target.value });
     if ($("o-own")) {
       $("o-own").value = S.o.draw.own;
@@ -948,13 +984,12 @@ const VIEW = {
         setTimeout(() => y.remove(), 400);
       };
       setTimeout(k, 3500);
-      $("cv").addEventListener("pointerdown", k, { once: true });
+      $("cv").closest(".cvb").addEventListener("pointerdown", k, { once: true });
     }
     app.send = () => {
       if (app.sent === f) return;
       app.sent = f;
-      const s = JSON.stringify(bd.ops);
-      blobPut(f, s.length < 33e4 ? s : "[]");
+      blobPut(f, pack(bd.ops));
       go("page", { gid: g.id, s: g.st, f });
     };
     $("sd").onclick = app.send;
@@ -1009,6 +1044,15 @@ const UPD = {
     const n = S.pl.filter((p) => p.on).length, few = S.game !== "okey" && n < 2;
     $("stt").disabled = few;
     $("ns").textContent = netTxt() || (few ? T("En az 2 kişi gerekiyor.", "Mindestens 2 Personen nötig.") : "");
+    if ($("cts")) {
+      const e = $("cts"), L = CATS[S.game], c = o.c || [], m = boss() === me, own = S.game === "draw" && parseWords(o.own || "").length >= 4, k = [lang, m, c, own, o.th, nm(boss())].join();
+      if (e.k !== k) {
+        e.k = k;
+        e.hidden = S.game === "chain" && o.th === false;
+        const cnt = poolOf(S.game, c).length, b = (v, t, on) => `<button type="button" ${m && !own ? "" : "disabled"} aria-pressed="${on}" data-a="opt" data-d='{"k":"c","v":"${v}"}'>${t}</button>`;
+        e.innerHTML = `<b>${T("Kategoriler", "Kategorien")}</b><div class="cts">${b("", T("Hepsi", "Alle"), !c.length)}${L.map((q) => b(q.k, T(...q.n), c.includes(q.k))).join("")}</div><p class="sub">${own ? T("Kendi kelimeleriniz kullanılıyor, kategoriler kapalı.", "Eure eigenen Wörter sind aktiv, Kategorien sind aus.") : (m ? T("Bir ya da birkaç tane seç.", "Wähle eine oder mehrere.") : T("Kategorileri " + esc(nm(boss())) + " seçiyor.", esc(nm(boss())) + " wählt die Kategorien.")) + " " + cnt + (S.game === "draw" ? T(" kelime.", " Wörter.") : T(" konu.", " Themen."))}</p>`;
+      }
+    }
     if ($("th1")) {
       const t = o.th !== false;
       $("th1").className = t ? "on" : "";
@@ -1092,6 +1136,7 @@ const UPD = {
   }
 };
 setInterval(() => {
+  if (S && S.game === "chain" && (S.ph === "album" || S.ph === "over")) paint();
   const c = $("ck");
   if (c && S) c.textContent = S.end ? left() : "";
   if (S && S.game === "chain" && S.ph === "work" && app.send && /^work/.test(scr) && $("sd") && S.end && hn() > S.end - 600) app.send();

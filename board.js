@@ -133,29 +133,36 @@ function tools(el, board, T, send) {
     mark();
   };
   el.querySelector("#sz").oninput = (e) => w = +e.target.value;
-  const cv = board.cv, pos = (e) => {
+  const cv = board.cv, zone = cv.closest(".cvb") || cv, inn = (p, w2) => p[0] >= -w2 && p[0] <= 1e3 + w2 && p[1] >= -w2 && p[1] <= board.H + w2, pos = (e) => {
     const b = cv.getBoundingClientRect();
     return [Math.round((e.clientX - b.left) / b.width * 1e3), Math.round((e.clientY - b.top) / b.height * board.H)];
   };
-  cv.onpointerdown = (e) => {
-    if (cur) return;
+  const cross = (a, b) => {
+    for (let k = 1; k < 8; k++) if (inn([a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8], 0)) return true;
+    return false;
+  };
+  zone.onpointerdown = (e) => {
+    if (cur || cv.style.pointerEvents === "none" || e.target.closest("button")) return;
     e.preventDefault();
     try {
-      cv.setPointerCapture(e.pointerId);
+      zone.setPointerCapture(e.pointerId);
     } catch {
     }
     const p = pos(e);
     if (tool === "f") {
-      put({ e: "f", c: col, p });
+      if (inn(p, 0)) put({ e: "f", c: col, p });
       return;
     }
     cur = { pid: e.pointerId, s: p, l: p };
     if (tool === "p" || tool === "e") {
       cur.o = { e: "p", i: Date.now() % 1e7 + ++id, c: tool === "e" ? "#ffffff" : col, w: tool === "e" ? w * 2 : w };
-      put({ ...cur.o, p });
+      if (inn(p, cur.o.w / 2)) {
+        cur.on = 1;
+        put({ ...cur.o, p });
+      }
     } else snap = board.x.getImageData(0, 0, 1e3, board.H);
   };
-  cv.onpointermove = (e) => {
+  zone.onpointermove = (e) => {
     var _a;
     if (!cur || cur.pid !== e.pointerId) return;
     if (cur.o) {
@@ -163,7 +170,11 @@ function tools(el, board, T, send) {
       for (const q of ((_a = e.getCoalescedEvents) == null ? void 0 : _a.call(e).length) ? e.getCoalescedEvents() : [e]) {
         const p = pos(q);
         if (Math.abs(p[0] - cur.l[0]) + Math.abs(p[1] - cur.l[1]) > 3) {
-          pts.push(...p);
+          if (!cur.on && (inn(p, cur.o.w / 2) || cross(cur.l, p))) {
+            cur.on = 1;
+            pts.push(...cur.l);
+          }
+          if (cur.on) pts.push(...p);
           cur.l = p;
         }
       }
@@ -174,7 +185,7 @@ function tools(el, board, T, send) {
       board.draw({ e: tool, c: col, w, p: [...cur.s, ...cur.l] });
     }
   };
-  cv.onpointerup = cv.onpointercancel = (e) => {
+  zone.onpointerup = zone.onpointercancel = (e) => {
     if (!cur || cur.pid !== e.pointerId) return;
     if (!cur.o) {
       board.x.putImageData(snap, 0, 0);
