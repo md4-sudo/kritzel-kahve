@@ -833,7 +833,7 @@ function ui(force) {
     scr = key + lang;
     app.scrollTop = 0;
     const wk = key.startsWith("work") && !key.endsWith("w"), dw = key.startsWith("draw");
-    app.className = dw || wk || key === "okey" ? "fix" : key === "bilet" ? "bil" : "";
+    app.className = dw || wk ? "fix" : key === "okey" ? "oky" : key === "bilet" ? "bil" : "";
     document.body.classList.toggle("full", wk || dw && S.g.dr === me);
     document.body.classList.toggle("inbil", key === "bilet");
     bd = null;
@@ -1143,89 +1143,188 @@ setInterval(() => {
   const q = $("okt");
   if (q && (S == null ? void 0 : S.ph) === "play") q.textContent = left();
 }, 250);
-let rk = [], rkKey = "", sel = null, okMsg = 0;
+let rk = [], rkKey = "", sel = null, okMsg = 0, NC = 13, okFin = null;
+const TL = {};
 const tile = (i, ok, x = "") => {
   const j = i >= 104, k = j ? ok : Okey.kind(i);
   return `<div class="t ${j ? "k4" : "k" + Okey.col(k)} ${Okey.isJ(i, ok) ? "jk" : ""} ${x}" data-t="${i}">${j ? "★" : Okey.num(k)}<i></i></div>`;
 };
 const seatMe = () => S.g.seats.indexOf(me);
+const cols = () => innerWidth < 620 ? 11 : 13;
 function okView() {
   const w = seatMe() >= 0;
-  app.innerHTML = `<div class="tab"><div class="felt" id="felt"></div>${w ? `<div class="rack" id="rack">${Array.from({ length: 30 }, (_, i) => `<div class="sl" data-s="${i}"></div>`).join("")}</div><div class="okb"><button class="alt" id="b1">${T("Per diz", "Ordnen")}</button><button class="alt" id="b2">${T("Çift diz", "Paare")}</button><button class="alt" id="b3">${T("Göster", "Zeigen")}</button><button id="b4">${T("At", "Ablegen")}</button><button class="red" id="b5">${T("Bitir", "Fertig")}</button></div>` : `<p>${T("İzliyorsun", "Du schaust zu")}</p>`}</div><div class="ov" id="ro" hidden style="position:fixed;z-index:9"></div>`;
+  for (const k in TL) delete TL[k];
+  rk = [];
+  rkKey = "";
+  NC = cols();
+  app.innerHTML = `<div class="tab"><div class="felt" id="felt"></div>${w ? `<div class="rkw"><div class="okb"><button id="b1">${T("Seri diz", "Reihen")}</button><button id="b2">${T("Çift diz", "Paare")}</button></div><div class="rack" id="rack"><div class="led"></div><div class="led l2"></div><div id="ti"></div></div><div class="okb r"><button id="b3">${T("Göster", "Zeigen")}</button><button class="go" id="b5">${T("Bitir", "Fertig")}</button></div></div>` : `<p>${T("İzliyorsun", "Du schaust zu")}</p>`}</div><div class="ov" id="ro" hidden style="position:fixed;z-index:9"></div>`;
   if (!w) return;
   $("b1").onclick = () => arrange(false);
   $("b2").onclick = () => arrange(true);
   $("b3").onclick = () => go("show");
-  $("b4").onclick = () => drop("drop");
-  $("b5").onclick = () => drop("fin");
+  $("b5").onclick = () => drop("fin", sel !== null && Okey.wins(S.g.hands[seatMe()].filter((x) => x !== sel), S.g.ok) ? sel : okFin);
+  rackFit();
 }
 function drop(t, i = sel) {
   const g = S.g;
-  if (g.turn !== seatMe() || g.step !== "drop") return toast(g.turn === seatMe() ? T("Önce taş çek", "Zieh zuerst einen Stein") : T("Sıra sende değil", "Du bist nicht dran"));
-  if (i === null) return toast(T("Önce bir taş seç", "Wähle zuerst einen Stein"));
+  if (g.turn !== seatMe() || g.step !== "drop") {
+    sel = null;
+    rack();
+    return toast(g.turn === seatMe() ? T("Önce taş çek", "Zieh zuerst einen Stein") : T("Sıra sende değil", "Du bist nicht dran"));
+  }
+  if (i === null || i === void 0) return toast(T("Önce bir taş seç", "Wähle zuerst einen Stein"));
   if (t === "fin" && !Okey.wins(g.hands[seatMe()].filter((x) => x !== i), g.ok)) return toast(T("El henüz bitmiyor", "Noch nicht fertig"));
   sel = null;
   go(t, { t: i });
 }
 const take = (l) => {
   const g = S.g;
-  if (g.turn === seatMe() && g.step === "draw" && S.ph === "play") go("draw", { l: l ? 1 : 0 });
+  if (S.ph !== "play" || g.turn !== seatMe()) return;
+  if (g.step === "draw") go("draw", { l: l ? 1 : 0 });
+  else toast(T("Taş çektin, şimdi bir taş at", "Schon gezogen, jetzt einen Stein ablegen"));
 };
 function arrange(two) {
-  const g = S.g, h = g.hands[seatMe()], m = two ? Okey.pairs(h, g.ok).g.filter((p) => p[1] >= 0) : Okey.best(h, g.ok).g, r = Okey.ids(h, g.ok, m), k = (i) => Okey.isJ(i, g.ok) ? 99 : two ? Okey.real(i, g.ok) : Okey.real(i, g.ok);
-  const out = [];
-  r.g.forEach((q) => {
-    out.push(...q, null);
-  });
-  const rest = r.left.sort((a, b) => k(a) - k(b));
-  rk = Array(30).fill(null);
-  let need = out.length + rest.length;
-  const flat = need > 30 ? out.filter((x) => x !== null) : out;
-  flat.forEach((x, i) => rk[i] = x);
-  let j = 29;
-  for (const x of rest.reverse()) {
-    while (rk[j] !== null) j--;
-    rk[j--] = x;
-  }
+  const g = S.g, h = g.hands[seatMe()], m = two ? Okey.pairs(h, g.ok).g.filter((p) => p[1] >= 0) : Okey.best(h, g.ok).g, r = Okey.ids(h, g.ok, m), k = (i) => Okey.isJ(i, g.ok) ? 99 : Okey.real(i, g.ok), rest = r.left.sort((a, b) => k(a) - k(b));
+  const lay = (gap) => {
+    const a = Array(NC * 2).fill(null);
+    let p = 0;
+    for (const q of [...r.g, rest]) {
+      if (!q.length) continue;
+      if (q !== rest && p < NC && p + q.length > NC) p = NC;
+      if (q === rest && p < NC && p + q.length > NC && q.length <= NC) p = NC;
+      if (p + q.length > NC * 2) return null;
+      for (const x of q) a[p++] = x;
+      if (gap && p !== NC) p++;
+    }
+    return a;
+  };
+  rk = lay(1) || lay(0) || [...r.g.flat(), ...rest, ...Array(NC * 2)].slice(0, NC * 2).map((x) => x === void 0 ? null : x);
   rack();
 }
+function rackFit() {
+  const e = $("rack");
+  if (!e) return;
+  const w = e.clientWidth - 16, tw = w / NC, th = Math.min(tw * 1.38, innerHeight * 0.215), H = Math.round(th * 2 + 26);
+  if (e.h !== H) {
+    e.h = H;
+    e.style.height = H + "px";
+  }
+  const f = Math.round(Math.min(tw * 0.62, th * 0.46));
+  if (e.f !== f) {
+    e.f = f;
+    e.style.setProperty("--f", f + "px");
+  }
+  if (cols() !== NC) {
+    const l = rk.filter((x) => x !== null);
+    NC = cols();
+    rk = Array(NC * 2).fill(null);
+    l.forEach((x, i) => rk[i] = x);
+    if (l.length) arrange(false);
+  }
+}
 function rack() {
-  const g = S.g;
-  document.querySelectorAll(".sl").forEach((e, i) => {
-    const x = rk[i], h = x === null || x === void 0 ? "" : tile(x, g.ok, x === sel ? "sel" : "");
-    if (e.h !== h) {
-      e.h = h;
-      e.innerHTML = h;
+  const g = S.g, b = $("ti");
+  if (!b) return;
+  const on = {};
+  rk.forEach((x, i) => {
+    if (x === null || x === void 0) return;
+    on[x] = 1;
+    let e = TL[x];
+    if (!e || !e.isConnected) {
+      const d = document.createElement("div");
+      d.innerHTML = tile(x, g.ok);
+      e = TL[x] = d.firstChild;
+      b.append(e);
     }
+    const l = i % NC * 100 / NC + "%", t = (i / NC | 0) * 50 + "%";
+    if (e.style.left !== l) e.style.left = l;
+    if (e.style.top !== t) e.style.top = t;
+    e.style.width = 100 / NC + "%";
+    e.classList.toggle("sel", x === sel);
   });
+  for (const x in TL) if (!on[x]) {
+    TL[x].remove();
+    delete TL[x];
+  }
+}
+function move(i, s) {
+  const a = rk.indexOf(i);
+  if (a < 0 || s === a) return;
+  rk[a] = null;
+  if (rk[s] === null) {
+    rk[s] = i;
+    return;
+  }
+  const r0 = (s / NC | 0) * NC;
+  let R = -1, L = -1;
+  for (let k = s; k < r0 + NC; k++) if (rk[k] === null) {
+    R = k;
+    break;
+  }
+  for (let k = s; k >= r0; k--) if (rk[k] === null) {
+    L = k;
+    break;
+  }
+  if (R < 0 && L < 0) {
+    rk[a] = rk[s];
+    rk[s] = i;
+    return;
+  }
+  if (R >= 0 && (L < 0 || R - s <= s - L)) {
+    for (let k = R; k > s; k--) rk[k] = rk[k - 1];
+  } else for (let k = L; k < s; k++) rk[k] = rk[k + 1];
+  rk[s] = i;
 }
 function okUpd() {
-  const g = S.g, m = seatMe(), b = m < 0 ? 0 : m, at = (q) => (b + q) % 4;
+  const g = S.g, m = seatMe(), b = m < 0 ? 0 : m, at = (q) => (b + q) % 4, my = g.turn === m && S.ph === "play";
   if (m >= 0) {
-    const h = g.hands[m], key = S.born + ":" + g.ind + ":" + g.st + ":" + g.sc.join();
-    if (rkKey.split("|")[0] !== g.ind + "-" + g.st || !rk.length) {
-      rkKey = g.ind + "-" + g.st + "|" + key;
-      rk = Array(30).fill(null);
-      h.forEach((x, i) => rk[i] = x);
-      sel = null;
-      arrange(false);
+    const h = g.hands[m], key = S.born + ":" + g.ind + "-" + g.st + "-" + g.sc.join();
+    if (rkKey !== key || rk.length !== NC * 2) {
+      const fresh1 = rkKey.split("-").slice(0, 2).join() !== key.split("-").slice(0, 2).join() || rk.length !== NC * 2;
+      rkKey = key;
+      if (fresh1) {
+        rk = Array(NC * 2).fill(null);
+        h.forEach((x, i) => rk[i] = x);
+        sel = null;
+        arrange(false);
+      }
     }
     rk = rk.map((x) => h.includes(x) ? x : null);
     for (const x of h) if (!rk.includes(x)) {
-      let i = rk.lastIndexOf(null);
-      rk[i] = x;
+      let i = -1;
+      for (let k = NC * 2 - 1; k >= 0; k--) if (rk[k] === null && (k === 0 || rk[k - 1] === null || k % NC === NC - 1 || rk.lastIndexOf(null) === k)) {
+        i = k;
+        break;
+      }
+      rk[i < 0 ? rk.lastIndexOf(null) : i] = x;
     }
     if (sel !== null && !h.includes(sel)) sel = null;
     rack();
-    const my2 = g.turn === m && S.ph === "play";
-    $("b4").disabled = $("b5").disabled = !(my2 && g.step === "drop");
+    const fk = h.join() + my + g.step;
+    if (okUpd.k !== fk) {
+      okUpd.k = fk;
+      okFin = null;
+      if (my && g.step === "drop") {
+        for (const t of h) if (Okey.wins(h.filter((x) => x !== t), g.ok)) {
+          if (okFin === null || Okey.isJ(t, g.ok)) okFin = t;
+        }
+      }
+    }
+    $("b5").hidden = okFin === null;
     $("b3").hidden = !(g.cnt < 4 && !g.sh && h.some((i) => i < 104 && Okey.kind(i) === Okey.kind(g.ind)));
   }
   const dt = (q) => {
-    const d = g.disc[at(q)];
-    return d.length ? tile(d[d.length - 1], g.ok) : "";
-  }, my = g.turn === m && S.ph === "play";
-  $("felt").innerHTML = [0, 1, 2, 3].map((q) => `<div class="st s${q} ${g.turn === at(q) && S.ph === "play" ? "on" : ""}">${av(g.seats[at(q)])}<span>${esc(nm(g.seats[at(q)]))} ${g.sc[at(q)]}</span></div><div class="ds d${q} ${q === 3 && my && g.step === "draw" && g.disc[at(3)].length || q === 0 && my && g.step === "drop" ? "hot" : ""}" data-ds="${q}">${dt(q) || (q === 0 ? T("at", "ab") : "")}</div>`).join("") + `<div class="mid"><button class="pl ${my && g.step === "draw" ? "hot" : ""}" data-pl="1" aria-label="${T("Taş çek", "Stein ziehen")}">${g.pile.length}</button><div style="width:42px;height:58px">${tile(g.ind, -1)}</div><div class="fin" data-fin="1">${T("Bitir", "Fertig")}</div><span class="clk" id="okt" style="color:#2a1a1f">${S.ph === "play" ? left() : ""}</span></div>`;
+    const d = g.disc[at(q)], n = d.length;
+    return (n > 1 ? `<div class="un">${tile(d[n - 2], g.ok)}</div>` : "") + (n ? tile(d[n - 1], g.ok) : "");
+  };
+  const hint = !my ? "" : g.step === "draw" ? T("Sıra sende, taş çek", "Du bist dran, zieh einen Stein") : T("Bir taş at: iki kez dokun ya da köşeye sürükle", "Leg einen Stein ab: doppelt tippen oder in die Ecke ziehen");
+  const H = [0, 1, 2, 3].map((q) => `<div class="st s${q} ${g.turn === at(q) && S.ph === "play" ? "on" : ""}">${av(g.seats[at(q)])}<span>${esc(nm(g.seats[at(q)]))}</span><b>${g.sc[at(q)]}</b></div>${q || m < 0 ? `<div class="bk b${q}"></div>` : ""}<div class="ds d${q} ${q === 3 && my && g.step === "draw" && g.disc[at(3)].length || q === 0 && my && g.step === "drop" ? "hot" : ""}" data-ds="${q}">${dt(q)}</div>`).join("") + `<div class="mid"><button class="pl ${my && g.step === "draw" ? "hot" : ""}" data-pl="1" data-fin="1" aria-label="${T("Taş çek", "Stein ziehen")}"><u></u><u></u><u></u><em>${g.pile.length}</em></button><div class="ind">${tile(g.ind, -1)}<small>${T("Gösterge", "Anzeiger")}</small></div></div><div class="hint">${hint}</div>`;
+  const F = $("felt");
+  if (F.h !== H) {
+    F.h = H;
+    F.innerHTML = H + '<span class="clk" id="okt"></span>';
+  }
+  $("okt").textContent = S.ph === "play" ? left() : "";
   if (g.sh && okMsg !== g.ind) {
     okMsg = g.ind;
     toast(nm(g.seats[g.sh.s]) + T(" göstergeyi gösterdi", " zeigt den Anzeiger"));
@@ -1240,75 +1339,89 @@ function okUpd() {
   if (S.ph !== "round") ro.k = "";
 }
 {
-  let move = function(i, s) {
-    const a = rk.indexOf(i);
-    if (a < 0) return;
-    const o = rk[s];
-    rk[s] = i;
-    rk[a] = o === i ? i : o != null ? o : null;
-  };
-  let d = null;
-  const over = (e) => {
-    const x = document.elementFromPoint(e.clientX, e.clientY);
-    return x && { s: x.closest(".sl"), d: x.closest('[data-ds="0"]'), f: x.closest("[data-fin]") };
+  let d = null, lt = { i: -1, t: 0 };
+  const over = (e, dy = 0) => {
+    const R = $("ti");
+    if (!R) return {};
+    const r = R.getBoundingClientRect(), x = e.clientX, y = e.clientY + dy;
+    if (x > r.left - 14 && x < r.right + 14 && y > r.top - 22 && y < r.bottom + 30) return { s: Math.max(0, Math.min(NC - 1, (x - r.left) / r.width * NC | 0)) + (y > r.top + r.height / 2 ? NC : 0) };
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    return { d: el == null ? void 0 : el.closest('[data-ds="0"]'), f: el == null ? void 0 : el.closest("[data-fin]"), up: y < r.top - 22 };
   };
   app.addEventListener("pointerdown", (e) => {
-    const t = e.target.closest(".rack .t");
+    if (!scr.startsWith("okey") || d) return;
+    const t = e.target.closest("#ti .t");
     if (t) {
       e.preventDefault();
-      d = { i: +t.dataset.t, x: e.clientX, y: e.clientY, el: t, id: e.pointerId };
+      const r = t.getBoundingClientRect();
+      d = { i: +t.dataset.t, x: e.clientX, y: e.clientY, el: t, id: e.pointerId, w: r.width, h: r.height };
       return;
     }
-    if (scr.startsWith("okey")) {
-      if (e.target.closest("[data-pl]")) take(false);
-      else if (e.target.closest('[data-ds="3"]')) take(true);
-      else if (e.target.closest('[data-ds="0"]') && sel !== null) drop("drop");
-      else if (e.target.closest("[data-fin]") && sel !== null) drop("fin");
-      else {
-        const s = e.target.closest(".sl");
-        if (s && sel !== null) {
-          move(sel, +s.dataset.s);
-          sel = null;
-          rack();
-        }
+    if (e.target.closest('[data-ds="0"]') && sel !== null) drop("drop");
+    else if (e.target.closest("[data-pl]")) {
+      if (sel !== null && S.g.step === "drop" && S.g.turn === seatMe()) drop("fin");
+      else take(false);
+    } else if (e.target.closest('[data-ds="3"]')) take(true);
+    else if (sel !== null && e.target.closest("#rack")) {
+      const o = over(e);
+      if (o.s !== void 0) {
+        move(sel, o.s);
+        sel = null;
+        rack();
       }
     }
   });
   addEventListener("pointermove", (e) => {
+    var _a2;
     if (!d || d.id !== e.pointerId) return;
     if (!d.g && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7) {
       d.g = d.el.cloneNode(true);
       d.g.classList.add("fly");
+      d.g.style.cssText = `width:${d.w}px;height:${d.h}px;--f:${$("rack").f}px`;
       document.body.append(d.g);
-      d.el.style.opacity = 0.25;
+      d.el.style.opacity = 0.2;
+      (_a2 = document.querySelector(".d0")) == null ? void 0 : _a2.classList.add("aim");
     }
     if (d.g) {
-      d.g.style.left = e.clientX - 19 + "px";
-      d.g.style.top = e.clientY - 42 + "px";
+      d.g.style.left = e.clientX - d.w / 2 + "px";
+      d.g.style.top = e.clientY - d.h * 0.72 + "px";
     }
   });
   const end = (e) => {
+    var _a2;
     if (!d || d.id !== e.pointerId) return;
     const q = d;
     d = null;
     if (!q.g) {
+      if (e.type !== "pointerup") return;
+      const n = Date.now();
+      if (lt.i === q.i && n - lt.t < 380 && S.g.turn === seatMe() && S.g.step === "drop") {
+        lt = { i: -1, t: 0 };
+        drop("drop", q.i);
+        return;
+      }
+      lt = { i: q.i, t: n };
       sel = sel === q.i ? null : q.i;
       rack();
       return;
     }
     q.g.remove();
     if (q.el.isConnected) q.el.style.opacity = "";
-    const o = e.type === "pointerup" && over(e);
-    if (!o) return;
-    if (o.s) {
-      move(q.i, +o.s.dataset.s);
+    (_a2 = document.querySelector(".d0")) == null ? void 0 : _a2.classList.remove("aim");
+    if (e.type !== "pointerup") return;
+    const o = over(e, -q.h * 0.2);
+    if (o.s !== void 0) {
+      move(q.i, o.s);
       sel = null;
       rack();
-    } else if (o.d) drop("drop", q.i);
-    else if (o.f) drop("fin", q.i);
+    } else if (o.f) drop("fin", q.i);
+    else if (o.d || o.up && e.clientX > innerWidth * 0.55) drop("drop", q.i);
   };
   addEventListener("pointerup", end);
   addEventListener("pointercancel", end);
+  setInterval(() => {
+    if (scr.startsWith("okey")) rackFit();
+  }, 400);
 }
 function fit() {
   const b = document.querySelector(".cvb");
