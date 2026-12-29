@@ -84,7 +84,7 @@ function enter(c, mk) {
   ui(true);
 }
 function fresh() {
-  S = { born: Date.now(), ep: 1, v: 1, host: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3 }, okey: { team: true } }, seats: [null, null, null, null] };
+  S = { born: Date.now(), ep: 1, v: 1, host: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3, th: true }, okey: { team: true } }, seats: [null, null, null, null] };
   addP({ id: me, n: name, l: lang, h: devH() });
   dirty = true;
 }
@@ -261,6 +261,7 @@ function act(id, t, d) {
     const o = S.o[S.game];
     if (d.k === "own") o.own = String(d.v).slice(0, 4e3);
     else if (d.k === "team") o.team = !!d.v;
+    else if (d.k === "th") o.th = !!d.v;
     else if (["r", "t", "n"].includes(d.k) && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
   } else if (t === "seat" && S.game === "okey" && S.ph === "set" && d.i >= 0 && d.i < 4) {
     if (!S.seats[d.i]) {
@@ -365,9 +366,70 @@ function endTurn() {
   S.ph = "show";
   S.end = Date.now() + 6e3;
 }
+const FIG = `Astronot=Astronaut
+Korsan=Pirat
+Süper kahraman=Superheld
+Robot=Roboter
+Vampir=Vampir
+Zombi=Zombie
+Uzaylı=Außerirdischer
+Cadı=Hexe
+Şövalye=Ritter
+Ninja=Ninja
+Deniz kızı=Meerjungfrau
+Kral=König
+Kraliçe=Königin
+Palyaço=Clown
+Aşçı=Koch
+Dansöz=Bauchtänzerin
+Damat=Bräutigam
+Gelin=Braut
+Dede=Opa
+Babaanne=Oma
+Bebek=Baby
+Futbolcu=Fußballer
+Vücutçu=Bodybuilder
+Balerin=Ballerina
+Rock yıldızı=Rockstar
+Polis=Polizist
+Doktor=Arzt
+Öğretmen=Lehrerin
+Dönerci=Dönermann
+Kahvedeki amca=Onkel im Kaffeehaus
+Plajdaki turist=Tourist am Strand
+Kardan adam=Schneemann
+Korkuluk=Vogelscheuche
+Mumya=Mumie
+Dinozor=Dinosaurier
+Ejderha=Drache
+Penguen=Pinguin
+Takım elbiseli kedi=Katze im Anzug
+Pijamalı ayı=Bär im Schlafanzug
+Topuklu ayakkabılı tavuk=Huhn in Stöckelschuhen
+Kaslı tavşan=Hase mit Muskeln
+Bacaklı balık=Fisch mit Beinen
+Yürüyen patates=Kartoffel mit Beinen
+Yürüyen çaydanlık=Teekanne mit Beinen
+Dans eden salatalık=Tanzende Gurke
+Uykusuz öğrenci=Müder Student
+Kayakçı=Skifahrer
+Dalgıç=Taucher`.split("\n").map((q) => q.split("="));
+let fused = [];
+const figs = (n) => {
+  let l = mix(FIG.map((_, i) => i).filter((i) => !fused.includes(i)));
+  if (l.length < n) {
+    fused = [];
+    l = mix(FIG.map((_, i) => i));
+  }
+  l = l.slice(0, n);
+  fused.push(...l);
+  return l.map((i) => FIG[i]);
+};
+const PART = (n, i) => ({ 2: [["Baş ve gövde", "Kopf und Körper"], ["Bacaklar", "Beine"]], 3: [["Baş", "Kopf"], ["Gövde ve kollar", "Körper und Arme"], ["Bacaklar", "Beine"]], 4: [["Baş", "Kopf"], ["Gövde ve kollar", "Körper und Arme"], ["Bacaklar", "Beine"], ["Ayaklar", "Füße"]], 5: [["Baş", "Kopf"], ["Omuz ve kollar", "Schultern und Arme"], ["Karın", "Bauch"], ["Bacaklar", "Beine"], ["Ayaklar", "Füße"]], 6: [["Şapka ve saç", "Hut und Haare"], ["Yüz", "Gesicht"], ["Omuz ve kollar", "Schultern und Arme"], ["Karın", "Bauch"], ["Bacaklar", "Beine"], ["Ayaklar", "Füße"]] })[n][i];
+const TH = (c) => c.t ? T(c.t[0], c.t[1]) : "";
 function startChain() {
-  const ord = mix(onl());
-  S.g = { id: rid(), ord, n: Math.max(2, Math.min(6, S.o.chain.n)), st: 0, ch: ord.map((o) => ({ o, p: [] })), sub: {} };
+  const ord = mix(onl()), fg = S.o.chain.th === false ? [] : figs(ord.length);
+  S.g = { id: rid(), ord, n: Math.max(2, Math.min(6, S.o.chain.n)), st: 0, ch: ord.map((o, i) => ({ o, p: [], t: fg[i] || null })), sub: {} };
   S.ph = "work";
   S.end = Date.now() + S.o.chain.t * 1e3;
 }
@@ -710,7 +772,7 @@ const ART = {
   bilet: '<svg viewBox="0 0 220 110" aria-hidden="true"><g transform="rotate(-7 110 55)"><path d="M30 22h160v22a11 11 0 0 0 0 22v22H30V66a11 11 0 0 0 0-22z" fill="#ffc845"/><path d="M146 28v56" stroke="#2a1a1f" stroke-width="3" stroke-dasharray="6 6"/><circle cx="74" cy="46" r="6" fill="#2a1a1f"/><circle cx="104" cy="46" r="6" fill="#2a1a1f"/><path d="M68 62q21 18 42 0" fill="none" stroke="#2a1a1f" stroke-width="5" stroke-linecap="round"/><path d="M158 44l20 22M178 44l-20 22" stroke="#a3222b" stroke-width="7" stroke-linecap="round"/></g></svg>',
   okey: '<svg viewBox="0 0 220 110" aria-hidden="true"><g font-family="Fredoka" font-weight="700" font-size="30" text-anchor="middle">' + [[7, "#c62828"], [8, "#c62828"], [9, "#c62828"], [10, "#c62828"]].map(([n, c], i) => `<rect x="${20 + i * 46}" y="16" width="42" height="58" rx="8" fill="#fdf3dc"/><text x="${41 + i * 46}" y="50" fill="${c}">${n}</text><circle cx="${41 + i * 46}" cy="62" r="4" fill="${c}"/>`).join("") + '</g><rect x="10" y="74" width="200" height="16" rx="6" fill="#8a5a34"/><rect x="4" y="88" width="212" height="10" rx="5" fill="#6d4426"/></svg>'
 };
-const G = (k) => ({ draw: [T("Çiz ve Bil", "Malen und Raten"), T("Biri çizer, diğerleri Türkçe ya da Almanca tahmin eder.", "Einer malt, die anderen raten auf Türkisch oder Deutsch.")], chain: [T("Katlanan Kâğıt", "Faltpapier"), T("Öncekinin sadece alt kenarını görüp devamını çiz. Sonunda hepsi birleşir.", "Du siehst nur den unteren Rand und malst weiter. Am Ende wird ein Bild daraus.")], bilet: ["Biletsizler", T("3 boyutlu lunaparkta saklambaç. Kalabalığa karış, yakalanma.", "3D-Versteckspiel im Freizeitpark. Misch dich unter die Leute.")], okey: ["Okey", T("4 kişilik masa, istersen eşli. Boş yere bot oturur.", "Tisch für 4, auch im Team. Bots füllen freie Plätze.")] })[k];
+const G = (k) => ({ draw: [T("Çiz ve Bil", "Malen und Raten"), T("Biri çizer, diğerleri Türkçe ya da Almanca tahmin eder.", "Einer malt, die anderen raten auf Türkisch oder Deutsch.")], chain: [T("Katlanan Kâğıt", "Faltpapier"), T("Konuyu ve sana düşen parçayı çiz: baş, gövde ya da bacaklar. Sonunda hepsi birleşir.", "Male deinen Teil der Figur: Kopf, Körper oder Beine. Am Ende wird ein Bild daraus.")], bilet: ["Biletsizler", T("3 boyutlu lunaparkta saklambaç. Kalabalığa karış, yakalanma.", "3D-Versteckspiel im Freizeitpark. Misch dich unter die Leute.")], okey: ["Okey", T("4 kişilik masa, istersen eşli. Boş yere bot oturur.", "Tisch für 4, auch im Team. Bots füllen freie Plätze.")] })[k];
 const LG = () => `<div class="seg" role="group" aria-label="Dil / Sprache"><button data-l="tr" class="${lang === "tr" ? "on" : ""}">Türkçe</button><button data-l="de" class="${lang === "de" ? "on" : ""}">Deutsch</button></div>`;
 const ppl = () => `<ul class="ppl">${S.pl.map((p) => `<li class="${p.on ? "" : "off"}">${av(p.id)}${esc(p.n)}${p.id === me ? " (" + T("sen", "du") + ")" : ""}</li>`).join("")}</ul>`;
 const invite = async () => {
@@ -831,7 +893,7 @@ const VIEW = {
   },
   set() {
     const k = S.game, sel2 = (id, o, n) => `<select id="${id}">${o.map((v) => `<option value="${v}">${v} ${n}</option>`).join("")}</select>`;
-    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><p class="sub">${T("3 parça: baş, gövde, bacaklar.", "3 Teile: Kopf, Körper, Beine.")}</p>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
+    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><div class="seg"><button data-a="opt" data-d='{"k":"th","v":1}' id="th1">${T("Konu verilsin", "Mit Thema")}</button><button data-a="opt" data-d='{"k":"th","v":0}' id="th0">${T("Serbest", "Frei")}</button></div><p class="sub" id="thx"></p>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
     for (const q of ["r", "t", "n"]) if ($("o-" + q)) $("o-" + q).onchange = (e) => go("opt", { k: q, v: +e.target.value });
     if ($("o-own")) {
       $("o-own").value = S.o.draw.own;
@@ -875,11 +937,19 @@ const VIEW = {
       app.innerHTML = `<div class="col nar"><h2>${c < 0 ? T("Bu oyun bitince katılırsın.", "Du bist beim nächsten Spiel dabei.") : T("Gönderildi, diğerleri çiziyor.", "Abgeschickt, die anderen malen noch.")}</h2><p id="wq"></p><span class="clk" id="ck"></span></div>`;
       return;
     }
-    const pr = g.st ? g.ch[c].p[g.st - 1] : null, L = g.n === 3 ? [T("Başını çiz", "Male den Kopf"), T("Gövdesini çiz", "Male den Körper"), T("Bacaklarını çiz", "Male die Beine")][g.st] : g.st ? T("Devamını çiz", "Male weiter") : T("En üst parçayı çiz", "Male den obersten Teil"), last = g.st === g.n - 1;
-    app.innerHTML = `<div class="bar">${BK(1)}<span class="clk" id="ck"></span><div class="task"><b>${L} (${g.st + 1}/${g.n})</b><small>${last ? T("Son parça, resmi bitir.", "Letzter Teil, mach es fertig.") : T("Çizgilerin alt kenara değsin, devamını başkası çizecek.", "Zieh Linien bis zum unteren Rand, jemand malt dort weiter.")}</small></div><button id="sd">${T("Bitti", "Fertig")}</button></div><div class="play me"><div class="cvb"><div class="cvw ${last ? "" : "fold"}" data-r="${pr ? 0.85 : 0.75}">${pr ? `<canvas id="strip" width="1000" height="100" data-s="${esc(pr.f)}"></canvas>` : ""}<canvas id="cv" class="${pr ? "low" : ""}"></canvas></div></div><div class="tools" id="tl"></div></div>`;
+    const pr = g.st ? g.ch[c].p[g.st - 1] : null, L = T(...PART(g.n, g.st)), th = TH(g.ch[c]) || T("İstediğin yaratık", "Beliebiges Wesen"), last = g.st === g.n - 1;
+    app.innerHTML = `<div class="bar">${BK(1)}<span class="clk" id="ck"></span><div class="task"><b>${th}: ${L} (${g.st + 1}/${g.n})</b><small>${last ? T("Son parça, resmi bitir.", "Letzter Teil, mach es fertig.") : T("Çizgilerin alt kenara değsin, devamını başkası çizecek.", "Zieh Linien bis zum unteren Rand, jemand malt dort weiter.")}</small></div><button id="sd">${T("Bitti", "Fertig")}</button></div><div class="play me"><div class="cvb"><div class="cvw ${last ? "" : "fold"}" data-r="${pr ? 0.85 : 0.75}">${pr ? `<canvas id="strip" width="1000" height="100" data-s="${esc(pr.f)}"></canvas>` : ""}<canvas id="cv" class="${pr ? "low" : ""}"></canvas><div id="say"><span>${T("Konu", "Thema")}</span><b>${th}</b><span>${T("Senin parçan", "Dein Teil")}</span><b>${L}</b></div></div></div><div class="tools" id="tl"></div></div>`;
     bd = new Board($("cv"), 750);
     tools($("tl"), bd, T, () => {
     });
+    {
+      const y = $("say"), k = () => {
+        y.classList.add("out");
+        setTimeout(() => y.remove(), 400);
+      };
+      setTimeout(k, 3500);
+      $("cv").addEventListener("pointerdown", k, { once: true });
+    }
     app.send = () => {
       if (app.sent === f) return;
       app.sent = f;
@@ -894,7 +964,7 @@ const VIEW = {
     $("nx").onclick = () => go("next", { k: S.g.ac * 100 + S.g.ap });
   },
   cover() {
-    app.innerHTML = `<div class="col"><div class="hero"><h1>${T("Bugünün eserleri", "Die Kunstwerke von heute")}</h1>${ART.hero}</div><div class="wall">${S.g.ch.map((c, i) => `<div class="page"><b>${esc(nm(c.o))}</b><canvas data-w="${i}"></canvas><button class="alt" data-a="save" data-i="${i}">${T("Resmi kaydet", "Bild speichern")}</button></div>`).join("")}</div><button data-a="again">${T("Yeniden oyna", "Nochmal")}</button><button class="alt" data-a="menu">${T("Oyun seç", "Spiel wählen")}</button></div>`;
+    app.innerHTML = `<div class="col"><div class="hero"><h1>${T("Bugünün eserleri", "Die Kunstwerke von heute")}</h1>${ART.hero}</div><div class="wall">${S.g.ch.map((c, i) => `<div class="page"><b>${TH(c) || esc(nm(c.o))}</b><canvas data-w="${i}"></canvas><button class="alt" data-a="save" data-i="${i}">${T("Resmi kaydet", "Bild speichern")}</button></div>`).join("")}</div><button data-a="again">${T("Yeniden oyna", "Nochmal")}</button><button class="alt" data-a="menu">${T("Oyun seç", "Spiel wählen")}</button></div>`;
   },
   bilet() {
     app.innerHTML = "";
@@ -939,6 +1009,12 @@ const UPD = {
     const n = S.pl.filter((p) => p.on).length, few = S.game !== "okey" && n < 2;
     $("stt").disabled = few;
     $("ns").textContent = netTxt() || (few ? T("En az 2 kişi gerekiyor.", "Mindestens 2 Personen nötig.") : "");
+    if ($("th1")) {
+      const t = o.th !== false;
+      $("th1").className = t ? "on" : "";
+      $("th0").className = t ? "" : "on";
+      $("thx").textContent = (t ? T("Her kâğıdın bir konusu olur, mesela Korsan.", "Jedes Blatt hat ein Thema, zum Beispiel Pirat.") : T("Konu yok, aklına geleni çiz.", "Kein Thema, mal was du willst.")) + " " + T("Sırayla: ", "Reihenfolge: ") + Array.from({ length: o.n }, (_, i) => T(...PART(o.n, i))).join(", ") + ".";
+    }
     if ($("seats")) {
       $("tm1").className = o.team ? "on" : "";
       $("tm0").className = o.team ? "" : "on";
@@ -992,7 +1068,7 @@ const UPD = {
   },
   album() {
     const g = S.g, c = g.ch[g.ac];
-    $("ah").textContent = T(nm(c.o) + " başlattı", "Angefangen von " + nm(c.o)) + " (" + (g.ac + 1) + "/" + g.ch.length + ")";
+    $("ah").textContent = (TH(c) ? TH(c) + ": " : "") + T(nm(c.o) + " başlattı", "Angefangen von " + nm(c.o)) + " (" + (g.ac + 1) + "/" + g.ch.length + ")";
     const al = $("al");
     if (al.c !== g.ac) {
       al.c = g.ac;
