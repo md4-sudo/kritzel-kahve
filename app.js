@@ -104,7 +104,7 @@ const awake = () => {
 };
 let hid = 0;
 function fresh() {
-  S = { born: Date.now(), ep: 1, v: 1, host: me, own: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3, th: true }, okey: { team: true } }, seats: [null, null, null, null] };
+  S = { born: Date.now(), ep: 1, v: 1, host: me, own: me, pl: [], ack: {}, game: null, ph: "menu", o: { draw: { r: 3, t: 80, own: "" }, chain: { t: 90, n: 3, th: true }, okey: { team: true }, biber: { b: 0 } }, cw: {}, seats: [null, null, null, null] };
   addP({ id: me, n: name, l: lang, h: devH() });
   dirty = true;
 }
@@ -286,7 +286,7 @@ const boss = () => {
 function act(id, t, d) {
   d = d || {};
   const g = S.g;
-  if (t === "game" && S.ph === "menu" && ["draw", "chain", "okey", "bilet"].includes(d.g)) {
+  if (t === "game" && S.ph === "menu" && ["draw", "chain", "okey", "biber", "bilet"].includes(d.g)) {
     S.game = d.g;
     S.ph = d.g === "bilet" ? "bilet" : "set";
   } else if (t === "menu") {
@@ -306,7 +306,8 @@ function act(id, t, d) {
       if (!d.v) c = [];
       else if (L.some((q) => q.k === d.v)) c = c.includes(d.v) ? c.filter((k) => k !== d.v) : [...c, d.v];
       o.c = c.length === L.length ? [] : c;
-    } else if (["r", "t", "n"].includes(d.k) && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
+    } else if (d.k === "b" && d.v >= 0 && d.v <= 5) o.b = d.v | 0;
+    else if (["r", "t", "n"].includes(d.k) && d.v > 0 && d.v <= 300) o[d.k] = d.v | 0;
   } else if (t === "seat" && S.game === "okey" && S.ph === "set" && d.i >= 0 && d.i < 4) {
     if (!S.seats[d.i]) {
       S.seats = S.seats.map((q) => q === id ? null : q);
@@ -316,6 +317,7 @@ function act(id, t, d) {
     if (S.game === "draw" && onl().length > 1) startDraw();
     if (S.game === "chain" && onl().length > 1) startChain();
     if (S.game === "okey") startOkey();
+    if (S.game === "biber") startBiber();
   } else if (t === "again" && (S.ph === "over" || S.ph === "album")) {
     S.ph = "set";
     S.g = null;
@@ -327,12 +329,20 @@ function act(id, t, d) {
     if (t === "page" && S.ph === "work" && d.s === g.st && d.gid === g.id) putPage(id, d);
     if (t === "next" && S.ph === "album" && d.k === g.ac * 100 + g.ap) nextPage();
   } else if (S.game === "okey" && g) okAct(g.seats.indexOf(id), t, d);
+  else if (S.game === "biber" && g) {
+    if (t === "bn" && S.ph === "bend") startBiber();
+    else if (S.ph === "bib") bibAct(id, t, d);
+  }
 }
 function tick() {
   const g0 = S.g, on = (i) => {
     var _a2;
     return (_a2 = P(i)) == null ? void 0 : _a2.on;
   };
+  if (S.game === "biber") {
+    if (S.ph === "bib") bibTick();
+    return;
+  }
   if (S.game === "draw" && g0) {
     if (S.ph === "pick" && !on(g0.dr)) {
       nextTurn();
@@ -504,6 +514,71 @@ function nextPage() {
   } else {
     S.ph = "over";
     S.end = 0;
+  }
+}
+function startBiber() {
+  const ids = mix(onl()).slice(0, 10);
+  for (let i = 1; i <= (S.o.biber.b || 0) && ids.length < 10; i++) ids.push("bot" + i);
+  if (ids.length < 2) return;
+  S.cw = S.cw || {};
+  S.g = Biber.start(ids);
+  S.g.id = rid();
+  S.ph = "bib";
+  bibNext();
+}
+function bibNext() {
+  const g = S.g, n = Date.now();
+  dirty = true;
+  if (g.win) {
+    S.cw[g.win] = (S.cw[g.win] || 0) + 1;
+    S.ph = "bend";
+    S.end = 0;
+    return;
+  }
+  S.end = n + 35e3;
+  g.bt = n + 1300 + Math.random() * 900;
+}
+function bibAct(id, t, d) {
+  const g = S.g;
+  if (!g.ord.includes(id)) return;
+  if (t === "bc") {
+    Biber.call(g, id);
+    return;
+  }
+  if (t === "bx") {
+    if (Biber.grab(g, id) && g.win) bibNext();
+    return;
+  }
+  if (t === "bp" ? Biber.play(g, id, d.i, d.c, d.q) : t === "bd" ? Biber.draw(g, id) : t === "br" && Biber.roul(g, id, d.c)) bibNext();
+}
+function bibTick() {
+  var _a2;
+  const g = S.g, n = Date.now(), p = Biber.who(g), bot = (q) => String(q).startsWith("bot");
+  if (g.one && !g.one.ok && !g.one.s) {
+    g.one.s = 1;
+    g.one.at = n + (bot(g.one.p) ? 700 + Math.random() * 1500 : 3200 + Math.random() * 2500);
+    dirty = true;
+  }
+  if (g.one && !g.one.ok && n > g.one.at) {
+    const o = g.one.p;
+    if (bot(o) && Math.random() < 0.8) Biber.call(g, o);
+    else {
+      const c = Biber.live(g).filter((q) => q !== o && bot(q));
+      if (c.length && Math.random() < 0.5) Biber.grab(g, pick(c));
+      else g.one.at = 1e15;
+    }
+    dirty = true;
+    if (g.win) {
+      bibNext();
+      return;
+    }
+  }
+  if (n > S.end || n > g.bt && (bot(p) || !((_a2 = P(p)) == null ? void 0 : _a2.on) && n > g.bt + 6e3)) {
+    if (!Biber.auto(g, p) && !Biber.draw(g, p)) {
+      g.must = null;
+      g.rou = 0;
+    }
+    bibNext();
   }
 }
 function startOkey() {
@@ -803,12 +878,13 @@ function buzz() {
 }
 const ART = {
   hero: '<svg viewBox="0 0 120 110" aria-hidden="true"><ellipse cx="55" cy="96" rx="48" ry="9" fill="#e0a51f"/><path d="M20 42h68v26c0 16-14 26-34 26S20 84 20 68z" fill="#fffaf2"/><path d="M88 50c18-3 20 24-2 24" fill="none" stroke="#fffaf2" stroke-width="7"/><ellipse cx="54" cy="42" rx="34" ry="8" fill="#5b2f22"/><path d="M34 62q8 12 16 0t16 0 14 0" fill="none" stroke="#0f7f8c" stroke-width="4" stroke-linecap="round"/><g transform="rotate(38 74 26)"><path d="M68-6h12v38l-6 12-6-12z" fill="#a3222b"/><path d="M68 32h12l-6 12z" fill="#f3d9b0"/><path d="M68-6h12v7H68z" fill="#2a1a1f"/></g></svg>',
+  biber: self.biberArt,
   draw: '<svg viewBox="0 0 220 110" aria-hidden="true"><rect x="14" y="10" width="120" height="86" rx="10" fill="#fffaf2"/><path d="M34 74q14-46 34-20t44-22" fill="none" stroke="#a3222b" stroke-width="7" stroke-linecap="round"/><circle cx="54" cy="34" r="8" fill="#ffc845"/><path d="M146 22h60v24h-34l-12 12V46h-14z" fill="#ffc845"/><path d="M146 66h60v24h-34l-12 12V90h-14z" fill="#fff"/><text x="176" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#2a1a1f" font-family="Fredoka">kuş</text><text x="176" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#2a1a1f" font-family="Fredoka">Vogel</text></svg>',
   chain: '<svg viewBox="0 0 220 110" aria-hidden="true"><g fill="#fffaf2"><path d="M66 6h88v32H66z"/><path d="M66 40h88v30H66z" fill="#ffe9b0"/><path d="M66 72h88v32H66z"/></g><g fill="none" stroke="#2a1a1f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="110" cy="22" r="12"/><path d="M98 14l-6-7M122 14l6-7M105 21v.1M115 21v.1M104 38c-10 6-16 18-14 32M116 38c10 6 16 18 14 32M90 48l-16 10M130 48l16 10M92 72v22h-10M106 72v0M128 72v22h10M92 74h36"/></g><path d="M58 39h104M58 71h104" stroke="#ffc845" stroke-width="3" stroke-dasharray="7 6"/></svg>',
   bilet: '<svg viewBox="0 0 220 110" aria-hidden="true"><g transform="rotate(-7 110 55)"><path d="M30 22h160v22a11 11 0 0 0 0 22v22H30V66a11 11 0 0 0 0-22z" fill="#ffc845"/><path d="M146 28v56" stroke="#2a1a1f" stroke-width="3" stroke-dasharray="6 6"/><circle cx="74" cy="46" r="6" fill="#2a1a1f"/><circle cx="104" cy="46" r="6" fill="#2a1a1f"/><path d="M68 62q21 18 42 0" fill="none" stroke="#2a1a1f" stroke-width="5" stroke-linecap="round"/><path d="M158 44l20 22M178 44l-20 22" stroke="#a3222b" stroke-width="7" stroke-linecap="round"/></g></svg>',
   okey: '<svg viewBox="0 0 220 110" aria-hidden="true"><g font-family="Fredoka" font-weight="700" font-size="30" text-anchor="middle">' + [[7, "#c62828"], [8, "#c62828"], [9, "#c62828"], [10, "#c62828"]].map(([n, c], i) => `<rect x="${20 + i * 46}" y="16" width="42" height="58" rx="8" fill="#fdf3dc"/><text x="${41 + i * 46}" y="50" fill="${c}">${n}</text><circle cx="${41 + i * 46}" cy="62" r="4" fill="${c}"/>`).join("") + '</g><rect x="10" y="74" width="200" height="16" rx="6" fill="#8a5a34"/><rect x="4" y="88" width="212" height="10" rx="5" fill="#6d4426"/></svg>'
 };
-const G = (k) => ({ draw: [T("Çiz ve Bil", "Malen und Raten"), T("Biri çizer, diğerleri Türkçe ya da Almanca tahmin eder.", "Einer malt, die anderen raten auf Türkisch oder Deutsch.")], chain: [T("Katlanan Kâğıt", "Faltpapier"), T("Konuyu ve sana düşen parçayı çiz: baş, gövde ya da bacaklar. Sonunda hepsi birleşir.", "Male deinen Teil der Figur: Kopf, Körper oder Beine. Am Ende wird ein Bild daraus.")], bilet: ["Biletsizler", T("3 boyutlu lunaparkta saklambaç. Kalabalığa karış, yakalanma.", "3D-Versteckspiel im Freizeitpark. Misch dich unter die Leute.")], okey: ["Okey", T("4 kişilik masa, istersen eşli. Boş yere bot oturur.", "Tisch für 4, auch im Team. Bots füllen freie Plätze.")] })[k];
+const G = (k) => ({ draw: [T("Çiz ve Bil", "Malen und Raten"), T("Biri çizer, diğerleri Türkçe ya da Almanca tahmin eder.", "Einer malt, die anderen raten auf Türkisch oder Deutsch.")], chain: [T("Katlanan Kâğıt", "Faltpapier"), T("Konuyu ve sana düşen parçayı çiz: baş, gövde ya da bacaklar. Sonunda hepsi birleşir.", "Male deinen Teil der Figur: Kopf, Körper oder Beine. Am Ende wird ein Bild daraus.")], bilet: ["Biletsizler", T("3 boyutlu lunaparkta saklambaç. Kalabalığa karış, yakalanma.", "3D-Versteckspiel im Freizeitpark. Misch dich unter die Leute.")], biber: [T("Acı Biber", "Scharfe Chili"), T("Acımasız kart oyunu. Artı kartları üst üste biner, 25 kartta elenirsin.", "Gnadenloses Kartenspiel. Ziehkarten stapeln sich, bei 25 Karten bist du raus.")], okey: ["Okey", T("4 kişilik masa, istersen eşli. Boş yere bot oturur.", "Tisch für 4, auch im Team. Bots füllen freie Plätze.")] })[k];
 const LG = () => `<div class="seg" role="group" aria-label="Dil / Sprache"><button data-l="tr" class="${lang === "tr" ? "on" : ""}">Türkçe</button><button data-l="de" class="${lang === "de" ? "on" : ""}">Deutsch</button></div>`;
 const ppl = () => `<ul class="ppl">${S.pl.map((p) => `<li class="${p.on ? "" : "off"}">${av(p.id)}${esc(p.n)}${p.id === me ? " (" + T("sen", "du") + ")" : ""}</li>`).join("")}</ul>`;
 const invite = async () => {
@@ -827,13 +903,13 @@ function board0() {
   return Object.entries(g.sc).filter(([i]) => P(i)).sort((a, b) => b[1] - a[1]);
 }
 function ui(force) {
-  const key = !net ? "home" : !S ? "wait" : S.ph === "menu" ? "menu" : S.ph === "bilet" ? "bilet" : S.ph === "set" ? "set:" + S.game : S.game === "draw" ? S.ph === "over" ? "over" : "draw:" + S.g.tid + ":" + (S.ph === "pick" ? "p" : "d") : S.game === "chain" ? S.ph === "work" ? "work:" + S.g.id + S.g.st + (S.g.sub[me] || mine(S.g, me) < 0 ? "w" : "") : S.ph === "album" ? "album:" + S.g.id : "cover" : S.game === "okey" ? S.ph === "play" || S.ph === "round" ? "okey" : "okover" : "";
+  const key = !net ? "home" : !S ? "wait" : S.ph === "menu" ? "menu" : S.ph === "bilet" ? "bilet" : S.ph === "set" ? "set:" + S.game : S.game === "draw" ? S.ph === "over" ? "over" : "draw:" + S.g.tid + ":" + (S.ph === "pick" ? "p" : "d") : S.game === "chain" ? S.ph === "work" ? "work:" + S.g.id + S.g.st + (S.g.sub[me] || mine(S.g, me) < 0 ? "w" : "") : S.ph === "album" ? "album:" + S.g.id : "cover" : S.game === "okey" ? S.ph === "play" || S.ph === "round" ? "okey" : "okover" : S.game === "biber" ? S.ph === "bib" ? "bib:" + S.g.id : "bend" : "";
   const nw = key + lang !== scr || force === true;
   if (nw) {
     scr = key + lang;
     app.scrollTop = 0;
     const wk = key.startsWith("work") && !key.endsWith("w"), dw = key.startsWith("draw");
-    app.className = dw || wk ? "fix" : key === "okey" ? "oky" : key === "bilet" ? "bil" : "";
+    app.className = dw || wk ? "fix" : key === "okey" ? "oky" : key.startsWith("bib") ? "bbr" : key === "bilet" ? "bil" : "";
     document.body.classList.toggle("full", wk || dw && S.g.dr === me);
     document.body.classList.toggle("inbil", key === "bilet");
     bd = null;
@@ -901,7 +977,7 @@ const joinUI = () => {
 const VIEW = {
   home() {
     const h = (location.hash.slice(1).toUpperCase().match(/^[A-Z]{4}$/) || [""])[0];
-    app.innerHTML = `<div class="col nar"><div class="hero"><div><h1>Kritzel Kahve</h1><p>${T("Türkçe ve Almanca aynı masada.", "Türkisch und Deutsch an einem Tisch.")}</p></div>${ART.hero}</div>${LG()}<label>${T("Adın", "Dein Name")}<input id="nn" maxlength="14" autocomplete="off" value="${esc(name)}"></label><label>${T("Oda kodu (davet edildiysen)", "Raumcode (wenn eingeladen)")}<input id="cc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h}"></label><button id="gg"></button></div><div class="col"><div class="games">${["draw", "chain", "okey", "bilet"].map((k, i) => `<div class="game g${i}">${ART[k]}<h2>${G(k)[0]}</h2><p>${G(k)[1]}</p></div>`).join("")}</div></div>`;
+    app.innerHTML = `<div class="col nar"><div class="hero"><div><h1>Kritzel Kahve</h1><p>${T("Türkçe ve Almanca aynı masada.", "Türkisch und Deutsch an einem Tisch.")}</p></div>${ART.hero}</div>${LG()}<label>${T("Adın", "Dein Name")}<input id="nn" maxlength="14" autocomplete="off" value="${esc(name)}"></label><label>${T("Oda kodu (davet edildiysen)", "Raumcode (wenn eingeladen)")}<input id="cc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${h}"></label><button id="gg"></button></div><div class="col"><div class="games">${["draw", "chain", "okey", "biber", "bilet"].map((k, i) => `<div class="game g${i}">${ART[k]}<h2>${G(k)[0]}</h2><p>${G(k)[1]}</p></div>`).join("")}</div></div>`;
     const cc = () => $("cc").value.toLocaleUpperCase("en").replace(/[^A-Z]/g, ""), f = () => {
       $("gg").textContent = cc() ? T("Odaya gir", "Raum betreten") : T("Yeni oda aç", "Neuen Raum öffnen");
       $("gg").disabled = !$("nn").value.trim() || cc() && cc().length < 4;
@@ -924,13 +1000,13 @@ const VIEW = {
     };
   },
   menu() {
-    app.innerHTML = `<div class="col"><div class="row"><div class="code">${code}</div><button data-a="inv" class="no">${T("Davet et", "Einladen")}</button></div><p id="ns" class="sub"></p><div id="pp"></div>${JOIN()}<h2>${T("Hangisini oynuyoruz?", "Was spielen wir?")}</h2><div class="games">${["draw", "chain", "okey", "bilet"].map((k, i) => `<button class="game g${i}" data-a="game" data-d='{"g":"${k}"}'>${ART[k]}<h2>${G(k)[0]}</h2><span>${G(k)[1]}</span></button>`).join("")}</div>${LG()}</div>`;
+    app.innerHTML = `<div class="col"><div class="row"><div class="code">${code}</div><button data-a="inv" class="no">${T("Davet et", "Einladen")}</button></div><p id="ns" class="sub"></p><div id="pp"></div>${JOIN()}<h2>${T("Hangisini oynuyoruz?", "Was spielen wir?")}</h2><div class="games">${["draw", "chain", "okey", "biber", "bilet"].map((k, i) => `<button class="game g${i}" data-a="game" data-d='{"g":"${k}"}'>${ART[k]}<h2>${G(k)[0]}</h2><span>${G(k)[1]}</span></button>`).join("")}</div>${LG()}</div>`;
     joinUI();
   },
   set() {
     const k = S.game, sel2 = (id, o, n) => `<select id="${id}">${o.map((v) => `<option value="${v}">${v} ${n}</option>`).join("")}</select>`;
-    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><div id="cts"></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><div class="seg"><button data-a="opt" data-d='{"k":"th","v":1}' id="th1">${T("Konu verilsin", "Mit Thema")}</button><button data-a="opt" data-d='{"k":"th","v":0}' id="th0">${T("Serbest", "Frei")}</button></div><p class="sub" id="thx"></p><div id="cts"></div>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button></div>`;
-    for (const q of ["r", "t", "n"]) if ($("o-" + q)) $("o-" + q).onchange = (e) => go("opt", { k: q, v: +e.target.value });
+    app.innerHTML = `<div class="col nar"><h2>${G(k)[0]}</h2><p>${G(k)[1]}</p>${k === "biber" ? `<label>${T("Bot sayısı", "Anzahl Bots")}${sel2("o-b", [0, 1, 2, 3, 4, 5], "")}</label>` : k === "draw" ? `<div class="row"><label>${T("Tur", "Runden")}${sel2("o-r", [1, 2, 3, 4, 5, 8], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [50, 80, 120, 180], T("sn", "Sek."))}</label></div><div id="cts"></div><label>${T("Kendi kelimeleriniz (isteğe bağlı)", "Eigene Wörter (optional)")}<textarea id="o-own" rows="3" placeholder="çaydanlık = Teekanne&#10;harika|süper = toll|super"></textarea><span class="sub">${T("Her satıra: Türkçe = Almanca. En az 4 satır yazarsanız yalnız bunlar çıkar.", "Pro Zeile: Türkisch = Deutsch. Ab 4 Zeilen kommen nur diese dran.")}</span></label>` : k === "chain" ? `<div class="row"><label>${T("Kaç parça", "Wie viele Teile")}${sel2("o-n", [2, 3, 4, 5, 6], "")}</label><label>${T("Çizim süresi", "Malzeit")}${sel2("o-t", [45, 60, 90, 120, 180], T("sn", "Sek."))}</label></div><div class="seg"><button data-a="opt" data-d='{"k":"th","v":1}' id="th1">${T("Konu verilsin", "Mit Thema")}</button><button data-a="opt" data-d='{"k":"th","v":0}' id="th0">${T("Serbest", "Frei")}</button></div><p class="sub" id="thx"></p><div id="cts"></div>` : `<div class="seg"><button data-a="opt" data-d='{"k":"team","v":1}' id="tm1">${T("Eşli", "Im Team")}</button><button data-a="opt" data-d='{"k":"team","v":0}' id="tm0">${T("Tek tek", "Einzeln")}</button></div><p>${T("Bir yere dokunup otur. Aynı renktekiler eştir.", "Tippe auf einen Platz. Gleiche Farbe = ein Team.")}</p><div class="seats" id="seats"></div>`}<div id="pp"></div><p id="ns" class="sub"></p><button id="stt" data-a="start">${T("Başlat", "Starten")}</button>${k === "biber" ? biberRules() : ""}</div>`;
+    for (const q of ["r", "t", "n", "b"]) if ($("o-" + q)) $("o-" + q).onchange = (e) => go("opt", { k: q, v: +e.target.value });
     if ($("o-own")) {
       $("o-own").value = S.o.draw.own;
       $("o-own").onchange = (e) => go("opt", { k: "own", v: e.target.value });
@@ -1022,6 +1098,12 @@ const VIEW = {
   okey() {
     okView();
   },
+  bib() {
+    biberView();
+  },
+  bend() {
+    biberEnd();
+  },
   okover() {
     const g = S.g, b = Math.max(...g.sc), w = g.seats.filter((_, i) => g.sc[i] === b).map(nm);
     app.innerHTML = `<div class="col nar"><div class="hero"><div><h1>${esc(w.join(" & "))}</h1><p>${T("masayı aldı!", "gewinnt den Tisch!")}</p></div>${ART.hero}</div>${g.seats.map((s, i) => `<div class="page"><h3>${esc(nm(s))}: ${g.sc[i]}</h3></div>`).join("")}<button data-a="again">${T("Yeniden oyna", "Nochmal")}</button></div>`;
@@ -1037,11 +1119,11 @@ const UPD = {
     $("ns").textContent = netTxt() || (S.pl.length < 2 ? T("Arkadaşların bu kodla girsin.", "Deine Freunde kommen mit diesem Code rein.") : "");
   },
   set() {
-    const o = S.o[S.game];
-    for (const q of ["r", "t", "n"]) if ($("o-" + q) && document.activeElement !== $("o-" + q)) $("o-" + q).value = o[q];
+    const o = S.o[S.game] || {};
+    for (const q of ["r", "t", "n", "b"]) if ($("o-" + q) && document.activeElement !== $("o-" + q)) $("o-" + q).value = o[q];
     if ($("o-own") && document.activeElement !== $("o-own")) $("o-own").value = o.own;
     $("pp").innerHTML = ppl();
-    const n = S.pl.filter((p) => p.on).length, few = S.game !== "okey" && n < 2;
+    const n = S.pl.filter((p) => p.on).length, few = S.game !== "okey" && n + (S.game === "biber" ? o.b || 0 : 0) < 2;
     $("stt").disabled = few;
     $("ns").textContent = netTxt() || (few ? T("En az 2 kişi gerekiyor.", "Mindestens 2 Personen nötig.") : "");
     if ($("cts")) {
@@ -1133,6 +1215,9 @@ const UPD = {
   },
   okey(nw) {
     okUpd(nw);
+  },
+  bib(nw) {
+    biberUpd(nw);
   }
 };
 setInterval(() => {
