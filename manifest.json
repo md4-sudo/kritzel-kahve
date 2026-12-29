@@ -1,0 +1,1 @@
+{"name": "Kritzel Kahve", "short_name": "Kritzel Kahve", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#a3222b", "theme_color": "#a3222b", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
