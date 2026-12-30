@@ -713,7 +713,7 @@ function liveIn(d) {
 }
 function pump() {
   var _a2;
-  if (!bd || scr.indexOf("draw:" + ((_a2 = S.g) == null ? void 0 : _a2.tid)) !== 0 || S.g.dr === me) return;
+  if (!bd || scr.indexOf("draw:" + ((_a2 = S.g) == null ? void 0 : _a2.tid)) !== 0 || S.g.dr === me || rx.k.split(":")[0] !== S.g.tid) return;
   if (bd.rk !== rx.k) {
     bd.load([]);
     bd.rk = rx.k;
