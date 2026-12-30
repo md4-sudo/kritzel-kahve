@@ -395,7 +395,7 @@ function nextTurn() {
     if (g.i >= g.ord.length) {
       g.i = 0;
       g.r++;
-      g.ord = mix(onl());
+      for (const i of onl()) if (!g.ord.includes(i)) g.ord.push(i);
     }
     if (g.r > S.o.draw.r || onl().length < 2) {
       S.ph = "over";
